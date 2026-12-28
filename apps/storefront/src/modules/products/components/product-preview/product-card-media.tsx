@@ -42,6 +42,7 @@ const ProductCardMedia = ({
         <div
           dir="rtl"
           className="flex items-center justify-start gap-2 px-1"
+          role="group"
           aria-label="انتخاب رنگ محصول"
           data-testid="product-color-swatches"
         >
