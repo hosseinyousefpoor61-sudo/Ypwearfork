@@ -222,6 +222,7 @@ export default function ProductActions({
           product={product}
           variant={selectedVariant}
           options={options}
+          availableOptionValues={availableOptionValues}
           updateOptions={setOptionValue}
           inStock={inStock}
           handleAddToCart={handleAddToCart}
