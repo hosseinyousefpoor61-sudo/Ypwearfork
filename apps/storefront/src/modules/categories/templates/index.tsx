@@ -49,40 +49,47 @@ export default function CategoryTemplate({
         data-testid="sort-by-container"
         hideOptionsPicker
       />
-      <div className="w-full">
-        <div className="flex flex-row mb-8 text-2xl-semi gap-4">
-          {parents &&
-            parents.map((parent) => (
-              <span key={parent.id} className="text-ui-fg-subtle">
-                <LocalizedClientLink
-                  className="mr-4 hover:text-black"
-                  href={`/categories/${parent.handle}`}
-                  data-testid="sort-by-link"
-                >
-                  {parent.name}
-                </LocalizedClientLink>
-                /
-              </span>
-            ))}
-          <h1 data-testid="category-page-title">{category.name}</h1>
-        </div>
-        {category.description && (
-          <div className="mb-8 text-base-regular">
-            <p>{category.description}</p>
-          </div>
-        )}
-        {category.category_children && (
-          <div className="mb-8 text-base-large">
-            <ul className="grid grid-cols-1 gap-2">
-              {category.category_children?.map((c) => (
-                <li key={c.id}>
-                  <InteractiveLink href={`/categories/${c.handle}`}>
-                    {c.name}
-                  </InteractiveLink>
+      <div className="w-full min-w-0">
+        <nav aria-label="مسیر دسته‌بندی" className="mb-4 flex flex-wrap items-center gap-2 text-sm text-ui-fg-subtle">
+          <LocalizedClientLink href="/" className="hover:text-ui-fg-base">خانه</LocalizedClientLink>
+          <span aria-hidden="true">/</span>
+          {parents.map((parent) => (
+            <span key={parent.id} className="inline-flex items-center gap-2">
+              <LocalizedClientLink
+                className="hover:text-ui-fg-base"
+                href={`/categories/${parent.handle}`}
+              >
+                {parent.name}
+              </LocalizedClientLink>
+              <span aria-hidden="true">/</span>
+            </span>
+          ))}
+          <span aria-current="page" className="font-medium text-ui-fg-base">{category.name}</span>
+        </nav>
+        <header className="mb-6">
+          <h1 data-testid="category-page-title" className="text-2xl-semi">{category.name}</h1>
+          {category.description && (
+            <p className="mt-2 max-w-3xl text-base-regular text-ui-fg-subtle">{category.description}</p>
+          )}
+        </header>
+        {!!category.category_children?.length && (
+          <section aria-label="دسته‌بندی‌های زیرمجموعه" className="mb-8">
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {category.category_children.map((child) => (
+                <li key={child.id}>
+                  <LocalizedClientLink
+                    href={`/categories/${child.handle}`}
+                    className="group flex min-h-20 h-full flex-col justify-center border border-ui-border-base bg-ui-bg-subtle px-4 py-3 transition-colors hover:border-ui-border-interactive hover:bg-ui-bg-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ui-border-interactive"
+                  >
+                    <span className="font-medium text-ui-fg-base group-hover:underline">{child.name}</span>
+                    {child.description && (
+                      <span className="mt-1 line-clamp-2 text-xs text-ui-fg-subtle">{child.description}</span>
+                    )}
+                  </LocalizedClientLink>
                 </li>
               ))}
             </ul>
-          </div>
+          </section>
         )}
         <Suspense
           fallback={
