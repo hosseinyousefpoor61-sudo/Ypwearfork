@@ -11,7 +11,6 @@
 import { createProductCategoriesWorkflow } from "@medusajs/medusa/core-flows"
 import {
   ContainerRegistrationKeys,
-  MedusaError,
 } from "@medusajs/framework/utils"
 import type { ExecArgs } from "@medusajs/framework/types"
 
@@ -30,7 +29,7 @@ const CATEGORY_TREE: CategoryNode[] = [
     children: [
       { name: "لباس زنانه", handle: "women-clothing", description: "انواع پوشاک زنانه",
         children: [
-          { name: "مانتو و رویه", handle: "women-mant manteau", description: "مانتو، پانچو و رویه" },
+          { name: "مانتو و رویه", handle: "women-manteau", description: "مانتو، پانچو و رویه" },
           { name: "شومیز و بلوز", handle: "women-shirts-blouses", description: "شومیز، بلوز و تاپ" },
           { name: "تی‌شرت و پولوشرت", handle: "women-tshirts", description: "تی‌شرت و پولوشرت زنانه" },
           { name: "شلوار و لگ", handle: "women-trousers-leggings", description: "شلوار، جین و لگ" },
