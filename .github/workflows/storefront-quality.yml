@@ -43,11 +43,11 @@ jobs:
           node-version: "22.23.4"
           cache: pnpm
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
       - name: Test product color media
         run: node --test apps/storefront/src/lib/util/product-color-media.test.mjs
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Type check storefront
         run: pnpm --filter @dtc/storefront exec tsc --noEmit
