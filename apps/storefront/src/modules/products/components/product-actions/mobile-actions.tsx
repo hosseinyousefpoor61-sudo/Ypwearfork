@@ -15,6 +15,7 @@ type MobileActionsProps = {
   product: HttpTypes.StoreProduct
   variant?: HttpTypes.StoreProductVariant
   options: Record<string, string | undefined>
+  availableOptionValues: Record<string, string[]>
   updateOptions: (title: string, value: string) => void
   inStock?: boolean
   handleAddToCart: () => void
@@ -27,6 +28,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
   product,
   variant,
   options,
+  availableOptionValues,
   updateOptions,
   inStock,
   handleAddToCart,
@@ -187,6 +189,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                                 title={option.title ?? ""}
                                 name={`mobile-options[${option.id}]`}
                                 disabled={optionsDisabled}
+                                availableValues={availableOptionValues[option.id] ?? []}
                               />
                             </div>
                           )
