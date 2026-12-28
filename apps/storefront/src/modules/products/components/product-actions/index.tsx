@@ -49,7 +49,7 @@ export default function ProductActions({
   const [isAdding, setIsAdding] = useState(false)
   const countryCode = useParams().countryCode as string
 
-  const availableOptionValues = useMemo(\n    () => getAvailableOptionValues(product, options),\n    [product, options]\n  )\n\n  const availableOptionValues = useMemo(
+  const availableOptionValues = useMemo(
     () => getAvailableOptionValues(product, options),
     [product, options]
   )
