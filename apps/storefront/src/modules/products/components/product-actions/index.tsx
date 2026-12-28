@@ -3,7 +3,8 @@
 import { addToCart } from "@lib/data/cart"
 import { useIntersection } from "@lib/hooks/use-in-view"
 import { notifyCartUpdated } from "@lib/util/cart-events"
-import { isVariantInStock } from "@lib/util/inventory"\nimport { getAvailableOptionValues } from "@lib/util/variant-availability"
+import { isVariantInStock } from "@lib/util/inventory"
+import { getAvailableOptionValues } from "@lib/util/variant-availability"
 import { HttpTypes } from "@medusajs/types"
 import { Button } from "@modules/common/components/ui"
 import Divider from "@modules/common/components/divider"
@@ -48,7 +49,12 @@ export default function ProductActions({
   const [isAdding, setIsAdding] = useState(false)
   const countryCode = useParams().countryCode as string
 
-  const availableOptionValues = useMemo(\n    () => getAvailableOptionValues(product, options),\n    [product, options]\n  )\n\n  const selectedVariant = useMemo(() => {
+  const availableOptionValues = useMemo(\n    () => getAvailableOptionValues(product, options),\n    [product, options]\n  )\n\n  const availableOptionValues = useMemo(
+    () => getAvailableOptionValues(product, options),
+    [product, options]
+  )
+
+  const selectedVariant = useMemo(() => {
     if (!product.variants || product.variants.length === 0) {
       return
     }
@@ -170,6 +176,7 @@ export default function ProductActions({
                         name={`options[${option.id}]`}
                         data-testid="product-options"
                         disabled={!!disabled || isAdding}
+                        availableValues={availableOptionValues[option.id] ?? []}
                       />
                     </div>
                   )
