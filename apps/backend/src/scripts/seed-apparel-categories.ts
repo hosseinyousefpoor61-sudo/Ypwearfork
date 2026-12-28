@@ -180,10 +180,7 @@ export default async function seedApparelCategories({ container }: ExecArgs) {
       existing = await refreshCategories()
       category = existing.find((item) => item.handle === node.handle)
       if (!category) {
-        throw new MedusaError(
-          MedusaError.Types.UNEXPECTED_STATE,
-          `Category "${node.handle}" was not returned after creation.`
-        )
+        throw new Error(`Category "${node.handle}" was not returned after creation.`)
       }
       created += 1
       logger.info(`Created category: ${node.name} (${node.handle})`)
