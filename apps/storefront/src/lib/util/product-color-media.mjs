@@ -30,7 +30,7 @@ export const getProductColorMedia = (product) => {
     })
     const imageUrl = matchingVariant?.images?.find((image) => !!image.url)?.url
 
-    return imageUrl ? [{ optionId: colorOption.id, value, imageUrl }] : []
+    return imageUrl ? [{ optionId: colorOption.id, value, imageUrl, variantId: matchingVariant.id }] : []
   })
 }
 
