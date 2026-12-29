@@ -4,6 +4,7 @@ export type ProductColorMedia = {
   optionId: string
   value: string
   imageUrl: string
+  variantId: string
 }
 
 export function getProductColorMedia(
