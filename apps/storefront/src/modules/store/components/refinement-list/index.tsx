@@ -161,7 +161,7 @@ const RefinementList = ({
         dir="rtl"
         className="hidden small:mr-[1.675rem] small:block small:w-[250px] small:shrink-0 small:py-4"
       >
-        <FilterPanel />
+        {filterPanel}
       </aside>
     </>
   )
