@@ -7,7 +7,7 @@ import {
   search,
 } from "@medusajs/framework/utils";
 
-import { toOptionValues } from "./helpers/option-values.cjs";
+import { toOptionValues, toVariantCombinations } from "./helpers/option-values.cjs";
 import type { ProductVariantFacetRow } from "./helpers/option-values.cjs";
 import { toBrandFacet } from "./helpers/brand.cjs";
 import { loadPricing, priceFields, toProductPricing } from "./helpers/pricing";
@@ -73,6 +73,8 @@ const productFields = search.define({
     .filterable()
     .facetable()
     .retrievable(),
+  // Exact, correlated option tuples used to prevent impossible cross-filters.
+  variant_combinations: search.keyword().array().filterable().retrievable(false),
   ...priceFields,
 });
 
@@ -84,6 +86,7 @@ function toDocument(
   product: ProductRow,
   pricing: Parameters<typeof toProductPricing>[0],
   availableOptionValues: string[],
+  availableVariantCombinations: string[],
 ): ProductDocument {
   const category = (product.categories ?? [])
     .map((productCategory) => productCategory?.name?.trim())
@@ -112,6 +115,7 @@ function toDocument(
     brand: toBrandFacet(product.metadata),
     labels,
     option_values: availableOptionValues,
+    variant_combinations: availableVariantCombinations,
     ...toProductPricing(pricing),
   };
 }
@@ -172,7 +176,10 @@ async function loadAvailableOptionValues(
   return new Map(
     products.map((product) => [
       product.id,
-      toOptionValues(product.variants, availabilityByVariant),
+      {
+        optionValues: toOptionValues(product.variants, availabilityByVariant),
+        variantCombinations: toVariantCombinations(product.variants, availabilityByVariant),
+      },
     ])
   );
 }
@@ -228,31 +235,3 @@ const PRODUCT_EVENTS = [
   "sales-channel.deleted",
   "inventory-level.created",
   "inventory-level.updated",
-  "inventory-level.deleted",
-  "inventory.inventory-level.created",
-  "inventory.inventory-level.updated",
-  "inventory.inventory-level.deleted",
-  "inventory-item.created",
-  "inventory-item.updated",
-  "inventory-item.deleted",
-  "inventory.inventory-item.created",
-  "inventory.inventory-item.updated",
-  "inventory.inventory-item.deleted",
-];
-
-export default defineSearchIndex({
-  name: "product",
-  entity: "product",
-  primary_key: "id",
-  fields: productFields,
-  settings: {
-    typo_tolerance: { enabled: true },
-  },
-  events: PRODUCT_EVENTS,
-  consume: graphConsume<typeof productFields, ProductRow>({
-    ...source,
-    resolve_ids: resolveProductIds,
-    is_delete: (event) => event.name === "product.deleted",
-  }),
-  seed: graphSeed<typeof productFields, ProductRow>(source),
-});
