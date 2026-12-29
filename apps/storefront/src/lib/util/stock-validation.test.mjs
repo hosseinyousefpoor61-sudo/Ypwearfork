@@ -45,3 +45,7 @@ test("allows tracked stock equal to the requested quantity", () => {
     true
   )
 })
+
+test("fails closed when inventory policy fields are missing", () => {
+  assert.equal(canFulfillVariantQuantity({ inventory_quantity: 9 }, 1), false)
+})
