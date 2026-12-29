@@ -4,8 +4,9 @@ export function canFulfillVariantQuantity(variant, quantity) {
   }
 
   return (
-    !variant.manage_inventory ||
+    variant.manage_inventory === false ||
     variant.allow_backorder === true ||
-    (variant.inventory_quantity ?? 0) >= quantity
+    (variant.manage_inventory === true &&
+      (variant.inventory_quantity ?? 0) >= quantity)
   )
 }
