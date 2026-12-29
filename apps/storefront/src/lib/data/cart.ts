@@ -443,6 +443,44 @@ export async function placeOrder(cartId?: string) {
     ...(await getAuthHeaders()),
   }
 
+  const currentCart = await sdk.client.fetch<HttpTypes.StoreCartResponse>(
+    `/store/carts/${encodeURIComponent(id)}`,
+    {
+      method: "GET",
+      query: {
+        fields:
+          "id,*items,*items.variant,+items.variant.inventory_quantity,+items.variant.manage_inventory,+items.variant.allow_backorder",
+      },
+      headers,
+      cache: "no-store",
+    }
+  )
+
+  const requestedByVariant = new Map<
+    string,
+    { variant: HttpTypes.StoreProductVariant; quantity: number }
+  >()
+
+  for (const item of currentCart.cart.items ?? []) {
+    if (!item.variant?.id) {
+      throw new Error("Unable to verify a cart item before checkout")
+    }
+
+    const current = requestedByVariant.get(item.variant.id)
+    requestedByVariant.set(item.variant.id, {
+      variant: item.variant,
+      quantity: (current?.quantity ?? 0) + item.quantity,
+    })
+  }
+
+  for (const { variant, quantity } of requestedByVariant.values()) {
+    if (!canFulfillVariantQuantity(variant, quantity)) {
+      throw new Error(
+        "A product in your cart no longer has the requested quantity available"
+      )
+    }
+  }
+
   const cartRes = await sdk.store.cart
     .complete(id, {}, headers)
     .then(async (cartRes) => {
