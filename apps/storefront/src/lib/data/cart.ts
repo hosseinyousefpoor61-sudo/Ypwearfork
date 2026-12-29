@@ -162,14 +162,34 @@ export async function addToCart({
     throw new Error("The selected variant does not belong to this product")
   }
 
-  if (!canFulfillVariantQuantity(variant, quantity)) {
-    throw new Error("This variant is no longer available in the requested quantity")
-  }
-
   const cart = await getOrSetCart(countryCode)
 
   if (!cart) {
     throw new Error("Error retrieving or creating cart")
+  }
+
+  let existingQuantity = 0
+  try {
+    const currentCart = await sdk.client.fetch<HttpTypes.StoreCartResponse>(
+      `/store/carts/${encodeURIComponent(cart.id)}`,
+      {
+        method: "GET",
+        query: {
+          fields: "id,*items,*items.variant",
+        },
+        headers,
+        cache: "no-store",
+      }
+    )
+    existingQuantity = (currentCart.cart.items ?? [])
+      .filter((item) => item.variant?.id === variantId)
+      .reduce((total, item) => total + item.quantity, 0)
+  } catch {
+    throw new Error("Unable to verify your current cart. Please try again.")
+  }
+
+  if (!canFulfillVariantQuantity(variant, existingQuantity + quantity)) {
+    throw new Error("This variant is no longer available in the requested total quantity")
   }
 
   await sdk.store.cart
