@@ -51,7 +51,7 @@ jobs:
           cache: pnpm
 
       - name: Test storefront product and stock rules
-        run: node --test apps/storefront/src/lib/util/product-color-media.test.mjs apps/storefront/src/lib/util/variant-availability.test.mjs apps/storefront/src/lib/util/stock-validation.test.mjs
+        run: node --test apps/storefront/src/lib/util/product-color-media.test.mjs apps/storefront/src/lib/util/variant-availability.test.mjs apps/storefront/src/lib/util/stock-validation.test.mjs apps/storefront/src/lib/util/cart-action-state.test.mjs
 
       - name: Test Persian category taxonomy integrity
         run: node --test apps/backend/src/scripts/persian-category-taxonomy.test.mjs
