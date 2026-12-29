@@ -1,79 +1,69 @@
 import { notFound } from "next/navigation"
-import { Suspense } from "react"
 
-import SkeletonProductGrid from "@modules/skeletons/templates/skeleton-product-grid"
-import RefinementList from "@modules/store/components/refinement-list"
-import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
-import PaginatedProducts from "@modules/store/templates/paginated-products"
-import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { getRegion } from "@lib/data/regions"
 import { HttpTypes } from "@medusajs/types"
-import { OptionValueIds } from "@lib/util/product-option-filters"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import StoreTemplate from "@modules/store/templates"
 
-export default function CategoryTemplate({
+export default async function CategoryTemplate({
   category,
-  sortBy,
-  page,
   countryCode,
-  optionValueIds,
 }: {
   category: HttpTypes.StoreProductCategory
-  sortBy?: SortOptions
-  page?: string
   countryCode: string
-  optionValueIds?: OptionValueIds
 }) {
-  const pageNumber = page ? parseInt(page) : 1
-  const sort = sortBy || "created_at"
-
   if (!category || !countryCode) notFound()
+
+  const region = await getRegion(countryCode)
+
+  if (!region) notFound()
 
   const parents = [] as HttpTypes.StoreProductCategory[]
 
-  const getParents = (category: HttpTypes.StoreProductCategory) => {
-    if (category.parent_category) {
-      parents.push(category.parent_category)
-      getParents(category.parent_category)
+  const getParents = (currentCategory: HttpTypes.StoreProductCategory) => {
+    if (currentCategory.parent_category) {
+      parents.push(currentCategory.parent_category)
+      getParents(currentCategory.parent_category)
     }
   }
 
   getParents(category)
 
   return (
-    <div
-      dir="rtl"
-      lang="fa"
-      className="flex flex-col py-6 content-container small:flex-row small:items-start"
-      data-testid="category-container"
+    <StoreTemplate
+      currencyCode={region.currency_code}
+      title={category.name}
+      titleTestId="category-page-title"
+      filters={`category_ids:${JSON.stringify(category.id)}`}
+      hideCategoryFilter
     >
-      <RefinementList
-        sortBy={sort}
-        data-testid="sort-by-container"
-      />
-      <div className="w-full min-w-0">
-        <div className="mb-8 flex flex-row gap-4 text-2xl-semi">
+      <div className="mb-8">
+        <div className="mb-5 flex flex-wrap items-center gap-3 text-small-regular text-ui-fg-subtle">
           {parents.map((parent) => (
-            <span key={parent.id} className="text-ui-fg-subtle">
+            <span key={parent.id} className="flex items-center gap-3">
               <LocalizedClientLink
-                className="mr-4 hover:text-black"
+                className="hover:text-ui-fg-base"
                 href={`/categories/${parent.handle}`}
-                data-testid="sort-by-link"
+                data-testid="category-breadcrumb-link"
               >
                 {parent.name}
               </LocalizedClientLink>
-              /
+              <span aria-hidden="true">/</span>
             </span>
           ))}
-          <h1 data-testid="category-page-title">{category.name}</h1>
+          <span className="text-ui-fg-base">{category.name}</span>
         </div>
+
         {category.description && (
-          <div className="mb-8 text-base-regular">
-            <p>{category.description}</p>
-          </div>
+          <p className="mb-6 text-base-regular text-ui-fg-subtle">
+            {category.description}
+          </p>
         )}
+
         {!!category.category_children?.length && (
           <nav
             aria-label="زیر‌دسته‌بندی‌ها"
-            className="mb-8 -mx-1 overflow-x-auto px-1 pb-2"
+            className="-mx-1 overflow-x-auto px-1 pb-2"
             data-testid="category-subnavigation"
           >
             <ul className="flex w-max min-w-full flex-nowrap gap-2">
@@ -90,22 +80,7 @@ export default function CategoryTemplate({
             </ul>
           </nav>
         )}
-        <Suspense
-          fallback={
-            <SkeletonProductGrid
-              numberOfProducts={category.products?.length ?? 8}
-            />
-          }
-        >
-          <PaginatedProducts
-            sortBy={sort}
-            page={pageNumber}
-            categoryId={category.id}
-            countryCode={countryCode}
-            optionValueIds={optionValueIds}
-          />
-        </Suspense>
       </div>
-    </div>
+    </StoreTemplate>
   )
 }
