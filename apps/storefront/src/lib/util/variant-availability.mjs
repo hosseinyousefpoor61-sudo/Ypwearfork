@@ -1,7 +1,8 @@
 const isPurchasable = (variant) =>
-  !variant.manage_inventory ||
-  !!variant.allow_backorder ||
-  (variant.inventory_quantity ?? 0) > 0
+  variant.manage_inventory === false ||
+  variant.allow_backorder === true ||
+  (variant.manage_inventory === true &&
+    (variant.inventory_quantity ?? 0) > 0)
 
 const getVariantOptions = (variant) =>
   (variant.options ?? []).reduce((result, option) => {
