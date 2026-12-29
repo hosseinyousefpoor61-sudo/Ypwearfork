@@ -67,3 +67,33 @@ test("variant combinations preserve real color-size pairs and exclude unavailabl
     ['[["Color","Black"],["Size","M"]]', '[["Color","White"],["Size","L"]]']
   );
 });
+
+test("variant tuples are canonical and retain unmanaged or backorder variants", () => {
+  const values = toVariantCombinations(
+    [
+      variant("unmanaged", "S", "Green", { manage_inventory: false }),
+      variant("backorder", "XL", "Navy", { allow_backorder: true }),
+      variant("unavailable", "XS", "Red"),
+    ]
+  );
+  assert.deepEqual(values, [
+    '[["Color","Green"],["Size","S"]]',
+    '[["Color","Navy"],["Size","XL"]]',
+  ]);
+});
+
+test("variant tuple encoding safely preserves merchant option text", () => {
+  assert.deepEqual(
+    toVariantCombinations(
+      [{
+        id: "special",
+        manage_inventory: false,
+        options: [
+          { option: { title: "Color" }, value: "Black|White: Limited" },
+          { option: { title: "Size" }, value: "M/L" },
+        ],
+      }]
+    ),
+    ['[["Color","Black|White: Limited"],["Size","M/L"]]']
+  );
+});
