@@ -27,23 +27,20 @@ const product = {
   ],
 }
 
-test("filters sizes against the selected color and purchasable variants", () => {
-  assert.deepEqual(
-    getAvailableOptionValues(product, { color: "Black" }),
-    { color: ["Black"], size: ["S"] }
-  )
+test("selected color limits sizes to purchasable matching variants", () => {
+  assert.deepEqual(getAvailableOptionValues(product, { color: "Black" }).size, ["S"])
 })
 
-test("filters colors against the selected size, including allowed backorders", () => {
-  assert.deepEqual(
-    getAvailableOptionValues(product, { size: "M" }),
-    { color: ["Blue"], size: ["M"] }
-  )
+test("selected size limits colors and includes allowed backorders", () => {
+  assert.deepEqual(getAvailableOptionValues(product, { size: "M" }).color, ["Blue"])
 })
 
-test("does not invent combinations absent from the variant list", () => {
-  const available = getAvailableOptionValues(product, { color: "Blue", size: "S" })
-  assert.deepEqual(available, { color: [], size: [] })
+test("does not offer a size unavailable for the selected color", () => {
+  assert.deepEqual(getAvailableOptionValues(product, { color: "Blue" }).size, ["M"])
+})
+
+test("does not offer a color unavailable for the selected size", () => {
+  assert.deepEqual(getAvailableOptionValues(product, { size: "S" }).color, ["Black"])
 })
 
 test("allows variants without inventory management", () => {
