@@ -29,7 +29,7 @@ const product = {
 
 test("shows image-backed swatches only for purchasable colors", () => {
   assert.deepEqual(getProductColorMedia(product), [
-    { optionId: "color", value: "Black", imageUrl: "https://cdn.example/black-front.jpg" },
+    { optionId: "color", value: "Black", imageUrl: "https://cdn.example/black-front.jpg", variantId: "black-s" },
   ])
 })
 
