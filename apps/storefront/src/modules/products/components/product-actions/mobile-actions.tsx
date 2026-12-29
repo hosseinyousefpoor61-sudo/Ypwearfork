@@ -128,7 +128,13 @@ const MobileActions: React.FC<MobileActionsProps> = ({
               <Button
                 type="button"
                 onClick={handleAddToCart}
-                disabled={!inStock || !variant || isAdding}
+                disabled={isAddToCartDisabled({
+                  isAvailable: !!inStock,
+                  hasVariant: !!variant,
+                  isValidVariant,
+                  isDisabled: disabled,
+                  isAdding: !!isAdding,
+                })}
                 className="w-full"
                 isLoading={isAdding}
                 data-testid="mobile-cart-button"
