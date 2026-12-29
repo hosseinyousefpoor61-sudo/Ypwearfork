@@ -65,7 +65,7 @@ const RefinementList = ({
       )
     })
 
-  const FilterPanel = () => (
+  const filterPanel = (
     <div dir="rtl" className="flex flex-col gap-8">
       <SortProducts
         sortBy={sortBy}
@@ -139,7 +139,7 @@ const RefinementList = ({
                     </button>
                   </div>
                   <div className="flex-1 overflow-y-auto p-5">
-                    <FilterPanel />
+                    {filterPanel}
                   </div>
                   <div className="border-t border-ui-border-base p-4">
                     <button
