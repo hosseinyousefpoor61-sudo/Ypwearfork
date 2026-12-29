@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { toBrandFacet } from "./brand.mjs"
+import { toBrandFacet } from "./brand.cjs"
 
 test("indexes a trimmed explicit product brand", () => {
   assert.deepEqual(toBrandFacet({ brand: "  YP Studio  " }), ["YP Studio"])
