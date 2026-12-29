@@ -236,3 +236,22 @@ const PRODUCT_EVENTS = [
   "sales-channel.deleted",
   "inventory-level.created",
   "inventory-level.updated",
+];
+
+export default defineSearchIndex({
+  name: "product",
+  entity: "product",
+  primary_key: "id",
+  fields: productFields,
+  settings: {
+    typo_tolerance: { enabled: true },
+  },
+  events: PRODUCT_EVENTS,
+  consume: graphConsume<typeof productFields, ProductRow>({
+    ...source,
+    resolve_ids: resolveProductIds,
+    is_delete: (event) => event.name === "product.deleted",
+  }),
+  seed: graphSeed<typeof productFields, ProductRow>(source),
+});
+
