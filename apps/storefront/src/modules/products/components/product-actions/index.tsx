@@ -4,7 +4,7 @@ import { addToCart } from "@lib/data/cart"
 import { useIntersection } from "@lib/hooks/use-in-view"
 import { notifyCartUpdated } from "@lib/util/cart-events"
 import { isVariantInStock } from "@lib/util/inventory"
-import { getAvailableOptionValues } from "@lib/util/variant-availability.mjs"
+import { getAvailableOptionValues, getVariantForOptionSelection } from "@lib/util/variant-availability.mjs"
 import { HttpTypes } from "@medusajs/types"
 import { Button } from "@modules/common/components/ui"
 import Divider from "@modules/common/components/divider"
@@ -67,10 +67,16 @@ export default function ProductActions({
 
   // update the options when a variant is selected
   const setOptionValue = (optionId: string, value: string) => {
-    setOptions((prev) => ({
-      ...prev,
-      [optionId]: value,
-    }))
+    const nextVariant = getVariantForOptionSelection(
+      product,
+      options,
+      optionId,
+      value
+    )
+
+    if (nextVariant) {
+      setOptions(optionsAsKeymap(nextVariant.options) ?? {})
+    }
   }
 
   //check if the selected options produce a valid variant
