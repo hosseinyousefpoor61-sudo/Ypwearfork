@@ -7,6 +7,7 @@ import { useSortBy } from "react-instantsearch"
 
 import FilterRadioGroup from "@modules/common/components/filter-radio-group"
 import {
+  BRAND_ATTRIBUTE,
   CATEGORY_ATTRIBUTE,
   LABELS_ATTRIBUTE,
   getSortOptions,
@@ -32,19 +33,34 @@ const SortProducts = ({ currencyCode }: { currencyCode: string }) => {
   )
 }
 
-const FilterPanel = ({ currencyCode }: { currencyCode: string }) => (
+const FilterPanel = ({
+  currencyCode,
+  hideCategoryFilter,
+}: {
+  currencyCode: string
+  hideCategoryFilter: boolean
+}) => (
   <div dir="rtl" className="flex flex-col gap-8">
     <SortProducts currencyCode={currencyCode} />
     <CurrentRefinements currencyCode={currencyCode} />
     <OptionRefinements />
     <PriceRange currencyCode={currencyCode} />
     <OnSaleToggle currencyCode={currencyCode} />
-    <RefinementGroup attribute={CATEGORY_ATTRIBUTE} title="دسته‌بندی" />
+    <RefinementGroup attribute={BRAND_ATTRIBUTE} title="برند" />
+    {!hideCategoryFilter && (
+      <RefinementGroup attribute={CATEGORY_ATTRIBUTE} title="دسته‌بندی" />
+    )}
     <RefinementGroup attribute={LABELS_ATTRIBUTE} title="برچسب‌ها" />
   </div>
 )
 
-const StoreRefinements = ({ currencyCode }: { currencyCode: string }) => {
+const StoreRefinements = ({
+  currencyCode,
+  hideCategoryFilter = false,
+}: {
+  currencyCode: string
+  hideCategoryFilter?: boolean
+}) => {
   const [isMobileOpen, setIsMobileOpen] = useState(false)
 
   return (
@@ -106,7 +122,10 @@ const StoreRefinements = ({ currencyCode }: { currencyCode: string }) => {
                     </button>
                   </div>
                   <div className="flex-1 overflow-y-auto p-5">
-                    <FilterPanel currencyCode={currencyCode} />
+                    <FilterPanel
+                      currencyCode={currencyCode}
+                      hideCategoryFilter={hideCategoryFilter}
+                    />
                   </div>
                   <div className="border-t border-ui-border-base p-4">
                     <button
@@ -128,7 +147,10 @@ const StoreRefinements = ({ currencyCode }: { currencyCode: string }) => {
         dir="rtl"
         className="hidden small:mr-[1.675rem] small:block small:w-[250px] small:shrink-0 small:py-4"
       >
-        <FilterPanel currencyCode={currencyCode} />
+        <FilterPanel
+          currencyCode={currencyCode}
+          hideCategoryFilter={hideCategoryFilter}
+        />
       </aside>
     </>
   )
