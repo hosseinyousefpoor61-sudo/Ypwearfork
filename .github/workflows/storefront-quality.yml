@@ -17,6 +17,7 @@ on:
     paths:
       - "apps/storefront/**"
       - "apps/backend/src/scripts/**"
+      - "apps/backend/src/search/**"
       - "apps/backend/PERSIAN-CATEGORY-TAXONOMY.md"
       - "package.json"
       - "pnpm-lock.yaml"
