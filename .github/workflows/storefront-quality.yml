@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "apps/storefront/**"
+      - "apps/backend/src/scripts/**"
+      - "apps/backend/PERSIAN-CATEGORY-TAXONOMY.md"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -45,6 +47,9 @@ jobs:
 
       - name: Test storefront product and stock rules
         run: node --test apps/storefront/src/lib/util/product-color-media.test.mjs apps/storefront/src/lib/util/variant-availability.test.mjs apps/storefront/src/lib/util/stock-validation.test.mjs
+
+      - name: Test Persian category taxonomy integrity
+        run: node --test apps/backend/src/scripts/persian-category-taxonomy.test.mjs
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
