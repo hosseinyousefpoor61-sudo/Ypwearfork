@@ -45,6 +45,8 @@ jobs:
 
       - name: Test category tree
         run: node --test apps/storefront/src/lib/util/category-tree.test.mjs
+      - name: Test backend category parent reconciliation
+        run: node --test apps/backend/src/scripts/category-parent-reconciliation.test.mjs
 
       - name: Test product color media
         if: ${{ hashFiles('apps/storefront/src/lib/util/product-color-media.test.mjs') != '' }}
