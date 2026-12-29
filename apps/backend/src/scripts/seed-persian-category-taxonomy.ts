@@ -41,8 +41,18 @@ export default async function seedPersianCategoryTaxonomy({
   let created = 0;
   let unchanged = 0;
   let conflicts = 0;
+  const blockedHandles = new Set<string>();
 
   for (const category of desired) {
+    if (category.parentHandle && blockedHandles.has(category.parentHandle)) {
+      conflicts += 1;
+      blockedHandles.add(category.handle);
+      logger.warn(
+        `Skipped "${category.name}" because its parent "${category.parentHandle}" has a hierarchy conflict.`
+      );
+      continue;
+    }
+
     const parent = category.parentHandle
       ? byHandle.get(category.parentHandle)
       : undefined;
@@ -58,10 +68,11 @@ export default async function seedPersianCategoryTaxonomy({
       const expectedParentId = parent?.id ?? null;
       const actualParentId = existing.parent_category_id ?? null;
 
-      if (actualParentId !== expectedParentId) {
+      if (existing.name !== category.name || actualParentId !== expectedParentId) {
         conflicts += 1;
+        blockedHandles.add(category.handle);
         logger.warn(
-          `Preserved existing category "${existing.name}" (${existing.handle}); its parent differs from the proposed taxonomy.`
+          `Preserved existing category "${existing.name}" (${existing.handle}); its name or parent differs from the proposed taxonomy.`
         );
       } else {
         unchanged += 1;
