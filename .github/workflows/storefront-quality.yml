@@ -64,5 +64,8 @@ jobs:
       - name: Type check storefront
         run: pnpm --filter @dtc/storefront exec tsc --noEmit
 
+      - name: Type check backend
+        run: pnpm --filter @dtc/backend exec tsc --noEmit --pretty false
+
       - name: Lint storefront
         run: pnpm --filter @dtc/storefront run lint
