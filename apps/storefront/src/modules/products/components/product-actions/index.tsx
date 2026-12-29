@@ -4,6 +4,7 @@ import { addToCart } from "@lib/data/cart"
 import { useIntersection } from "@lib/hooks/use-in-view"
 import { notifyCartUpdated } from "@lib/util/cart-events"
 import { isVariantInStock } from "@lib/util/inventory"
+import { isAddToCartDisabled } from "@lib/util/cart-action-state.mjs"
 import { getAvailableOptionValues, getVariantForOptionSelection } from "@lib/util/variant-availability.mjs"
 import { HttpTypes } from "@medusajs/types"
 import { Button } from "@modules/common/components/ui"
@@ -210,13 +211,13 @@ export default function ProductActions({
 
           <Button
             type="submit"
-            disabled={
-              !inStock ||
-              !selectedVariant ||
-              !!disabled ||
-              isAdding ||
-              !isValidVariant
-            }
+            disabled={isAddToCartDisabled({
+              isAvailable: inStock,
+              hasVariant: !!selectedVariant,
+              isValidVariant,
+              isDisabled: !!disabled,
+              isAdding,
+            })}
             variant="primary"
             className="w-full h-10"
             isLoading={isAdding}
@@ -236,9 +237,11 @@ export default function ProductActions({
           availableOptionValues={availableOptionValues}
           updateOptions={setOptionValue}
           inStock={inStock}
+          isValidVariant={isValidVariant}
           handleAddToCart={handleAddToCart}
           isAdding={isAdding}
           show={!inView}
+          disabled={!!disabled}
           optionsDisabled={!!disabled || isAdding}
         />
       </div>
