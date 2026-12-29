@@ -15,6 +15,8 @@ on:
     branches: [main, "feat/**"]
     paths:
       - "apps/storefront/**"
+      - "apps/backend/src/scripts/**"
+      - "apps/backend/PERSIAN-CATEGORY-TAXONOMY.md"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
