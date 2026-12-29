@@ -9,6 +9,7 @@ on:
       - "apps/backend/src/search/**"
       - "apps/backend/tsconfig.search.json"
       - "apps/backend/PERSIAN-CATEGORY-TAXONOMY.md"
+      - "apps/backend/docs/ERP-CLOTHING-CATALOG-CONTRACT.md"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -59,6 +60,9 @@ jobs:
 
       - name: Test product brand search facets
         run: node --test apps/backend/src/search/helpers/brand.test.mjs
+
+      - name: Test purchasable variant search facets
+        run: node --test apps/backend/src/search/helpers/option-values.test.mjs
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

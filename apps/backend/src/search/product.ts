@@ -1,12 +1,13 @@
 import type { SearchTypes } from "@medusajs/framework/types";
 import {
   defineSearchIndex,
+  getVariantAvailability,
   graphConsume,
   graphSeed,
   search,
 } from "@medusajs/framework/utils";
 
-import { ProductOptionRow, toOptionValues } from "./helpers/option-values";
+import { ProductVariantFacetRow, toOptionValues } from "./helpers/option-values.mjs";
 import { toBrandFacet } from "./helpers/brand.cjs";
 import { loadPricing, priceFields, toProductPricing } from "./helpers/pricing";
 import { resolveProductIds } from "./helpers/resolve-product-ids";
@@ -26,6 +27,11 @@ const PRODUCT_GRAPH_FIELDS = [
   "tags.value",
   "options.title",
   "options.values.value",
+  "variants.id",
+  "variants.manage_inventory",
+  "variants.allow_backorder",
+  "variants.options.value",
+  "variants.options.option.title",
 ];
 
 type ProductRow = {
@@ -41,7 +47,7 @@ type ProductRow = {
   sales_channels?: ({ id?: string | null } | null)[] | null;
   categories?: ({ id?: string | null; name?: string | null } | null)[] | null;
   tags?: ({ value?: string | null } | null)[] | null;
-  options?: ProductOptionRow[] | null;
+  variants?: ProductVariantFacetRow[] | null;
 };
 
 const productFields = search.define({
@@ -76,6 +82,7 @@ type ProductDocument = SearchTypes.InferSearchDocumentType<
 function toDocument(
   product: ProductRow,
   pricing: Parameters<typeof toProductPricing>[0],
+  availableOptionValues: string[],
 ): ProductDocument {
   const category = (product.categories ?? [])
     .map((productCategory) => productCategory?.name?.trim())
@@ -103,7 +110,7 @@ function toDocument(
     category_ids: categoryIds,
     brand: toBrandFacet(product.metadata),
     labels,
-    option_values: toOptionValues(product.options),
+    option_values: availableOptionValues,
     ...toProductPricing(pricing),
   };
 }
@@ -113,18 +120,80 @@ function toDocument(
  * the index: the helpers turn it into a delete on `consume` and on the
  * catch-up pass.
  */
+async function loadAvailableOptionValues(
+  products: ProductRow[],
+  context: SearchTypes.SearchIngestionContext,
+): Promise<Map<string, string[]>> {
+  const variantsByChannel = new Map<string, Set<string>>();
+
+  for (const product of products) {
+    const channelIds = (product.sales_channels ?? [])
+      .map((channel) => channel?.id)
+      .filter((id): id is string => Boolean(id));
+    const managedVariantIds = (product.variants ?? [])
+      .filter(
+        (variant) =>
+          variant?.id &&
+          variant.manage_inventory !== false &&
+          variant.allow_backorder !== true
+      )
+      .map((variant) => variant!.id!);
+
+    for (const channelId of channelIds) {
+      const ids = variantsByChannel.get(channelId) ?? new Set<string>();
+      managedVariantIds.forEach((id) => ids.add(id));
+      variantsByChannel.set(channelId, ids);
+    }
+  }
+
+  const availabilityByVariant: Record<string, number> = {};
+  await Promise.all(
+    Array.from(variantsByChannel.entries()).map(
+      async ([salesChannelId, variantIds]) => {
+        if (!variantIds.size) return;
+        const availability = await getVariantAvailability(
+          context.container.query,
+          {
+            variant_ids: Array.from(variantIds),
+            sales_channel_id: salesChannelId,
+          }
+        );
+        for (const [variantId, result] of Object.entries(availability)) {
+          availabilityByVariant[variantId] = Math.max(
+            availabilityByVariant[variantId] ?? 0,
+            result.availability ?? 0
+          );
+        }
+      }
+    )
+  );
+
+  return new Map(
+    products.map((product) => [
+      product.id,
+      toOptionValues(product.variants, availabilityByVariant),
+    ])
+  );
+}
+
 const source = {
   fields: PRODUCT_GRAPH_FIELDS,
   transform: async (
     rows: ProductRow[],
     context: SearchTypes.SearchIngestionContext,
   ) => {
-    const pricing = await loadPricing(
-      rows.map((row) => row.id),
-      context,
-    );
+    const [pricing, availableOptions] = await Promise.all([
+      loadPricing(rows.map((row) => row.id), context),
+      loadAvailableOptionValues(rows, context),
+    ]);
 
-    return rows.map((row) => toDocument(row, pricing.get(row.id)));
+    return rows.map((row) =>
+      toDocument(
+        row,
+        pricing.get(row.id),
+        availableOptions.get(row.id) ?? [],
+      )
+    );
   },
 };
 
@@ -156,6 +225,18 @@ const PRODUCT_EVENTS = [
   "product-category.updated",
   "product-category.deleted",
   "sales-channel.deleted",
+  "inventory-level.created",
+  "inventory-level.updated",
+  "inventory-level.deleted",
+  "inventory.inventory-level.created",
+  "inventory.inventory-level.updated",
+  "inventory.inventory-level.deleted",
+  "inventory-item.created",
+  "inventory-item.updated",
+  "inventory-item.deleted",
+  "inventory.inventory-item.created",
+  "inventory.inventory-item.updated",
+  "inventory.inventory-item.deleted",
 ];
 
 export default defineSearchIndex({
