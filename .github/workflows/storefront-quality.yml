@@ -44,7 +44,7 @@ jobs:
           cache: pnpm
 
       - name: Test product color media
-        run: node --test apps/storefront/src/lib/util/product-color-media.test.mjs
+        run: node --test apps/storefront/src/lib/util/product-color-media.test.mjs apps/storefront/src/lib/util/variant-availability.test.mjs
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
