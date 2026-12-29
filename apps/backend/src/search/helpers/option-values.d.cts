@@ -16,3 +16,8 @@ export function toOptionValues(
   variants: ProductVariantFacetRow[] | null | undefined,
   availabilityByVariant?: VariantAvailability
 ): string[];
+
+export function toVariantCombinations(
+  variants: ProductVariantFacetRow[] | null | undefined,
+  availabilityByVariant?: VariantAvailability
+): string[];
