@@ -30,20 +30,20 @@ const product = {
   ],
 }
 
-test("selected color limits sizes to purchasable matching variants", () => {
-  assert.deepEqual(getAvailableOptionValues(product, { color: "Black" }).size, ["S"])
+test("offers every color backed by a purchasable real variant", () => {
+  assert.deepEqual(getAvailableOptionValues(product, { size: "S" }).color, ["Black", "Blue"])
 })
 
-test("selected size limits colors and includes allowed backorders", () => {
-  assert.deepEqual(getAvailableOptionValues(product, { size: "M" }).color, ["Blue"])
+test("offers every size backed by a purchasable real variant", () => {
+  assert.deepEqual(getAvailableOptionValues(product, { color: "Black" }).size, ["S", "M"])
 })
 
-test("does not offer a size unavailable for the selected color", () => {
-  assert.deepEqual(getAvailableOptionValues(product, { color: "Blue" }).size, ["M"])
+test("excludes option values that only have unavailable variants", () => {
+  assert.deepEqual(getAvailableOptionValues(product, {}).color, ["Black", "Blue"])
 })
 
-test("does not offer a color unavailable for the selected size", () => {
-  assert.deepEqual(getAvailableOptionValues(product, { size: "S" }).color, ["Black"])
+test("includes variants that allow backorders", () => {
+  assert.deepEqual(getAvailableOptionValues(product, { size: "M" }).color, ["Black", "Blue"])
 })
 
 test("allows variants without inventory management", () => {
@@ -54,13 +54,6 @@ test("allows variants without inventory management", () => {
   assert.deepEqual(
     getAvailableOptionValues(unmanaged, {}),
     { color: ["Red"], size: ["M"] }
-  )
-})
-
-test("keeps every purchasable color selectable even when it conflicts with the current size", () => {
-  assert.deepEqual(
-    getAvailableOptionValues(product, { color: "Black", size: "S" }).color,
-    ["Black", "Blue"]
   )
 })
 
@@ -92,4 +85,18 @@ test("does not resolve a selection to an unavailable variant", () => {
     "Red"
   )
   assert.equal(selected, undefined)
+})
+
+test("preserves other selected options when a matching purchasable combination exists", () => {
+  const withBlackM = {
+    ...product,
+    variants: [...product.variants, variant("black-m-backorder", "Black", "M", 0, { allow_backorder: true })],
+  }
+  const selected = getVariantForOptionSelection(
+    withBlackM,
+    { color: "Black", size: "S" },
+    "size",
+    "M"
+  )
+  assert.equal(selected?.id, "black-m-backorder")
 })
