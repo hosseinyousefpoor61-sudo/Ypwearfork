@@ -100,3 +100,14 @@ test("preserves other selected options when a matching purchasable combination e
   )
   assert.equal(selected?.id, "black-m-backorder")
 })
+
+test("fails closed when inventory policy fields are missing", () => {
+  const unknownPolicy = {
+    ...product,
+    variants: [variant("unknown-policy", "Red", "M", 5, { manage_inventory: undefined, allow_backorder: undefined })],
+  }
+  assert.deepEqual(getAvailableOptionValues(unknownPolicy, {}), {
+    color: [],
+    size: [],
+  })
+})
