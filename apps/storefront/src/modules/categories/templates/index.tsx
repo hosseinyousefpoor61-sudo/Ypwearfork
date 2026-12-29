@@ -49,7 +49,6 @@ export default function CategoryTemplate({
       <RefinementList
         sortBy={sort}
         data-testid="sort-by-container"
-        hideOptionsPicker
       />
       <div className="w-full min-w-0">
         <div className="mb-8 flex flex-row gap-4 text-2xl-semi">
