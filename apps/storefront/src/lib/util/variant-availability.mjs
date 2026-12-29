@@ -11,20 +11,34 @@ const getVariantOptions = (variant) =>
   }, {})
 
 /**
- * Returns option values backed by any purchasable real variant.
- * Other selected options are intentionally not constraints: selecting a
- * value can move the customer to a different valid combination.
+ * Returns values backed by a purchasable real variant while preserving
+ * every other currently selected option. This keeps color and size mutually
+ * constrained by Medusa's actual variant matrix.
  */
-export const getAvailableOptionValues = (product) => {
+export const getAvailableOptionValues = (product, selectedOptions = {}) => {
   const purchasableVariants = (product.variants ?? [])
     .filter(isPurchasable)
-    .map(getVariantOptions)
+    .map((variant) => ({
+      variant,
+      options: getVariantOptions(variant),
+    }))
 
   return (product.options ?? []).reduce((available, option) => {
+    const otherSelections = Object.entries(selectedOptions).filter(
+      ([selectedOptionId, selectedValue]) =>
+        selectedOptionId !== option.id && selectedValue !== undefined
+    )
+
     available[option.id] = (option.values ?? [])
       .map(({ value }) => value)
       .filter((candidate) =>
-        purchasableVariants.some((options) => options[option.id] === candidate)
+        purchasableVariants.some(({ options }) =>
+          options[option.id] === candidate &&
+          otherSelections.every(
+            ([selectedOptionId, selectedValue]) =>
+              options[selectedOptionId] === selectedValue
+          )
+        )
       )
     return available
   }, {})
