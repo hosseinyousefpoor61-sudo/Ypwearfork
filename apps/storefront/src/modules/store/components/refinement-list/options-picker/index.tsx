@@ -8,6 +8,21 @@ import { sdk } from "@lib/config"
 import { HttpTypes } from "@medusajs/types"
 import clsx from "clsx"
 
+const optionTitle = (title: string) => {
+  const normalizedTitle = title.trim().toLowerCase()
+  const translations: Record<string, string> = {
+    color: "رنگ",
+    colour: "رنگ",
+    size: "سایز",
+    material: "جنس",
+    brand: "برند",
+    style: "سبک",
+    pattern: "طرح",
+  }
+
+  return translations[normalizedTitle] ?? title
+}
+
 type OptionsPickerProps = {
   selectedValueIds: string[]
   setOptionValueIds: (valueIds: string[]) => void
