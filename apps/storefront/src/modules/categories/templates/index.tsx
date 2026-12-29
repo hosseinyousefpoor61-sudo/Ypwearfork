@@ -41,7 +41,9 @@ export default function CategoryTemplate({
 
   return (
     <div
-      dir="rtl" lang="fa" className="flex flex-col small:flex-row small:items-start py-6 content-container"
+      dir="rtl"
+      lang="fa"
+      className="flex flex-col py-6 content-container small:flex-row small:items-start"
       data-testid="category-container"
     >
       <RefinementList
@@ -49,21 +51,20 @@ export default function CategoryTemplate({
         data-testid="sort-by-container"
         hideOptionsPicker
       />
-      <div className="w-full">
-        <div className="flex flex-row mb-8 text-2xl-semi gap-4">
-          {parents &&
-            parents.map((parent) => (
-              <span key={parent.id} className="text-ui-fg-subtle">
-                <LocalizedClientLink
-                  className="mr-4 hover:text-black"
-                  href={`/categories/${parent.handle}`}
-                  data-testid="sort-by-link"
-                >
-                  {parent.name}
-                </LocalizedClientLink>
-                /
-              </span>
-            ))}
+      <div className="w-full min-w-0">
+        <div className="mb-8 flex flex-row gap-4 text-2xl-semi">
+          {parents.map((parent) => (
+            <span key={parent.id} className="text-ui-fg-subtle">
+              <LocalizedClientLink
+                className="mr-4 hover:text-black"
+                href={`/categories/${parent.handle}`}
+                data-testid="sort-by-link"
+              >
+                {parent.name}
+              </LocalizedClientLink>
+              /
+            </span>
+          ))}
           <h1 data-testid="category-page-title">{category.name}</h1>
         </div>
         {category.description && (
@@ -71,18 +72,25 @@ export default function CategoryTemplate({
             <p>{category.description}</p>
           </div>
         )}
-        {category.category_children && (
-          <div className="mb-8 text-base-large">
-            <ul className="grid grid-cols-1 gap-2">
-              {category.category_children?.map((c) => (
-                <li key={c.id}>
-                  <InteractiveLink href={`/categories/${c.handle}`}>
-                    {c.name}
+        {!!category.category_children?.length && (
+          <nav
+            aria-label="زیر‌دسته‌بندی‌ها"
+            className="mb-8 -mx-1 overflow-x-auto px-1 pb-2"
+            data-testid="category-subnavigation"
+          >
+            <ul className="flex w-max min-w-full flex-nowrap gap-2">
+              {category.category_children.map((child) => (
+                <li key={child.id} className="shrink-0">
+                  <InteractiveLink
+                    href={`/categories/${child.handle}`}
+                    className="inline-flex min-h-10 items-center rounded-full border border-ui-border-base px-4 py-2 text-small-regular text-ui-fg-base transition-colors hover:border-ui-fg-base hover:bg-ui-bg-subtle"
+                  >
+                    {child.name}
                   </InteractiveLink>
                 </li>
               ))}
             </ul>
-          </div>
+          </nav>
         )}
         <Suspense
           fallback={
