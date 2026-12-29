@@ -122,18 +122,23 @@ export default function ProductActions({
 
   // add the selected variant to the cart
   const handleAddToCart = async () => {
-    if (!selectedVariant?.id) return null
+    if (!selectedVariant?.id || !isValidVariant || !inStock || isAdding) {
+      return null
+    }
 
     setIsAdding(true)
 
-    await addToCart({
-      variantId: selectedVariant.id,
-      quantity: 1,
-      countryCode,
-    })
-    notifyCartUpdated()
-
-    setIsAdding(false)
+    try {
+      await addToCart({
+        productId: product.id,
+        variantId: selectedVariant.id,
+        quantity: 1,
+        countryCode,
+      })
+      notifyCartUpdated()
+    } finally {
+      setIsAdding(false)
+    }
   }
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
