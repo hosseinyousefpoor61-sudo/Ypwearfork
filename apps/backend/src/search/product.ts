@@ -128,7 +128,7 @@ function toDocument(
 async function loadAvailableOptionValues(
   products: ProductRow[],
   context: SearchTypes.SearchIngestionContext,
-): Promise<Map<string, string[]>> {
+): Promise<Map<string, { optionValues: string[]; variantCombinations: string[] }>> {
   const variantsByChannel = new Map<string, Set<string>>();
 
   for (const product of products) {
@@ -199,7 +199,8 @@ const source = {
       toDocument(
         row,
         pricing.get(row.id),
-        availableOptions.get(row.id) ?? [],
+        availableOptions.get(row.id)?.optionValues ?? [],
+        availableOptions.get(row.id)?.variantCombinations ?? [],
       )
     );
   },
