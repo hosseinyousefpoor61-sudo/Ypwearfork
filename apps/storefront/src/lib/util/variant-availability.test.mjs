@@ -31,11 +31,11 @@ const product = {
 }
 
 test("offers every color backed by a purchasable real variant", () => {
-  assert.deepEqual(getAvailableOptionValues(product, { size: "S" }).color, ["Black", "Blue"])
+  assert.deepEqual(getAvailableOptionValues(product, { size: "S" }).color, ["Black"])
 })
 
 test("offers every size backed by a purchasable real variant", () => {
-  assert.deepEqual(getAvailableOptionValues(product, { color: "Black" }).size, ["S", "M"])
+  assert.deepEqual(getAvailableOptionValues(product, { color: "Black" }).size, ["S"])
 })
 
 test("excludes option values that only have unavailable variants", () => {
@@ -43,7 +43,7 @@ test("excludes option values that only have unavailable variants", () => {
 })
 
 test("includes variants that allow backorders", () => {
-  assert.deepEqual(getAvailableOptionValues(product, { size: "M" }).color, ["Black", "Blue"])
+  assert.deepEqual(getAvailableOptionValues(product, { size: "M" }).color, ["Blue"])
 })
 
 test("allows variants without inventory management", () => {
@@ -110,4 +110,24 @@ test("fails closed when inventory policy fields are missing", () => {
     color: [],
     size: [],
   })
+})
+
+test("does not enable a color whose selected size has no purchasable combination", () => {
+  const available = getAvailableOptionValues(product, { size: "S" })
+  assert.deepEqual(available.color, ["Black"])
+  assert.equal(available.color.includes("Blue"), false)
+})
+
+test("changing size updates the available colors from real purchasable variants", () => {
+  assert.deepEqual(
+    getAvailableOptionValues(product, { size: "M" }).color,
+    ["Blue"]
+  )
+})
+
+test("changing color updates the available sizes from real purchasable variants", () => {
+  assert.deepEqual(
+    getAvailableOptionValues(product, { color: "Black" }).size,
+    ["S"]
+  )
 })
