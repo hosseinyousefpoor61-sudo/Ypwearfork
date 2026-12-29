@@ -1,3 +1,5 @@
+import { HttpTypes } from "@medusajs/types"
+
 import { listProductsWithSort } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { OptionValueIds } from "@lib/util/product-option-filters"
@@ -23,6 +25,7 @@ export default async function PaginatedProducts({
   productsIds,
   countryCode,
   optionValueIds,
+  categoryResult,
 }: {
   sortBy?: SortOptions
   page: number
@@ -31,58 +34,37 @@ export default async function PaginatedProducts({
   productsIds?: string[]
   countryCode: string
   optionValueIds?: OptionValueIds
+  categoryResult?: { products: HttpTypes.StoreProduct[]; count: number }
 }) {
-  const queryParams: PaginatedProductsParams = {
-    limit: 12,
-  }
-
-  if (collectionId) {
-    queryParams["collection_id"] = [collectionId]
-  }
-
-  if (categoryId) {
-    queryParams["category_id"] = [categoryId]
-  }
-
-  if (productsIds) {
-    queryParams["id"] = productsIds
-  }
-
-  if (sortBy === "created_at") {
-    queryParams["order"] = "created_at"
-  }
+  const queryParams: PaginatedProductsParams = { limit: PRODUCT_LIMIT }
+  if (collectionId) queryParams.collection_id = [collectionId]
+  if (categoryId) queryParams.category_id = [categoryId]
+  if (productsIds) queryParams.id = productsIds
+  if (sortBy === "created_at") queryParams.order = "created_at"
 
   const region = await getRegion(countryCode)
+  if (!region) return null
 
-  if (!region) {
-    return null
-  }
-
-  const {
-    response: { products, count },
-  } = await listProductsWithSort({
+  const result = categoryResult || (await listProductsWithSort({
     page,
     queryParams,
     sortBy,
     countryCode,
     optionValueIds,
-  })
-
-  const totalPages = Math.ceil(count / PRODUCT_LIMIT)
+  })).response
+  const totalPages = Math.ceil(result.count / PRODUCT_LIMIT)
 
   return (
     <>
       <ul
-        className="grid grid-cols-2 w-full small:grid-cols-3 medium:grid-cols-4 gap-x-6 gap-y-8"
+        className="grid w-full grid-cols-2 gap-x-6 gap-y-8 small:grid-cols-3 medium:grid-cols-4"
         data-testid="products-list"
       >
-        {products.map((p) => {
-          return (
-            <li key={p.id}>
-              <ProductPreview product={p} region={region} />
-            </li>
-          )
-        })}
+        {result.products.map((product) => (
+          <li key={product.id}>
+            <ProductPreview product={product} region={region} />
+          </li>
+        ))}
       </ul>
       {totalPages > 1 && (
         <Pagination
