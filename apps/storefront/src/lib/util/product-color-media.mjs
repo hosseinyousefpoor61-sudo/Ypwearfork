@@ -9,9 +9,10 @@ const getOptionValue = (variant, optionId) =>
   variant.options?.find((option) => option.option_id === optionId)?.value
 
 const isPurchasable = (variant) =>
-  !variant.manage_inventory ||
-  !!variant.allow_backorder ||
-  (variant.inventory_quantity ?? 0) > 0
+  variant.manage_inventory === false ||
+  variant.allow_backorder === true ||
+  (variant.manage_inventory === true &&
+    (variant.inventory_quantity ?? 0) > 0)
 
 export const getProductColorMedia = (product) => {
   const colorOption = getColorOption(product)
