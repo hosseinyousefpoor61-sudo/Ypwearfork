@@ -6,3 +6,10 @@ export declare const getAvailableOptionValues: (
   product: HttpTypes.StoreProduct,
   selectedOptions?: SelectedOptions
 ) => Record<string, string[]>
+
+export declare const getVariantForOptionSelection: (
+  product: HttpTypes.StoreProduct,
+  selectedOptions: SelectedOptions,
+  optionId: string,
+  value: string
+) => HttpTypes.StoreProductVariant | undefined
