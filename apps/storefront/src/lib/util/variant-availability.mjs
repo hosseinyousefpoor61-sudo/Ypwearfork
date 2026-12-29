@@ -10,28 +10,59 @@ const getVariantOptions = (variant) =>
   }, {})
 
 /**
- * Returns option values backed by a purchasable real variant, constrained by
- * the selected values of every other option. No synthetic combinations arise.
+ * Returns option values backed by any purchasable real variant.
+ * Other selected options are intentionally not constraints: selecting a
+ * value can move the customer to a different valid combination.
  */
-export const getAvailableOptionValues = (product, selectedOptions = {}) => {
-  const variants = (product.variants ?? []).map((variant) => ({
-    purchasable: isPurchasable(variant),
-    options: getVariantOptions(variant),
-  }))
+export const getAvailableOptionValues = (product) => {
+  const purchasableVariants = (product.variants ?? [])
+    .filter(isPurchasable)
+    .map(getVariantOptions)
 
   return (product.options ?? []).reduce((available, option) => {
     available[option.id] = (option.values ?? [])
       .map(({ value }) => value)
       .filter((candidate) =>
-        variants.some(({ purchasable, options }) => {
-          if (!purchasable || options[option.id] !== candidate) return false
-          return (product.options ?? []).every((otherOption) => {
-            if (otherOption.id === option.id) return true
-            const selectedValue = selectedOptions[otherOption.id]
-            return selectedValue === undefined || options[otherOption.id] === selectedValue
-          })
-        })
+        purchasableVariants.some((options) => options[option.id] === candidate)
       )
     return available
   }, {})
+}
+
+/**
+ * Resolves a newly selected option value to a real purchasable variant.
+ * Prefer preserving the customer's other selections; if that combination
+ * does not exist, fall back to the first purchasable variant with the value.
+ */
+export const getVariantForOptionSelection = (
+  product,
+  selectedOptions = {},
+  optionId,
+  value
+) => {
+  const candidates = (product.variants ?? []).filter((variant) => {
+    if (!isPurchasable(variant)) return false
+    return getVariantOptions(variant)[optionId] === value
+  })
+
+  if (!candidates.length) return undefined
+
+  const otherSelectedOptions = Object.entries(selectedOptions).filter(
+    ([selectedOptionId]) => selectedOptionId !== optionId
+  )
+
+  return candidates.reduce((best, candidate) => {
+    if (!best) return candidate
+
+    const candidateOptions = getVariantOptions(candidate)
+    const bestOptions = getVariantOptions(best)
+    const candidateMatches = otherSelectedOptions.filter(
+      ([id, selectedValue]) => candidateOptions[id] === selectedValue
+    ).length
+    const bestMatches = otherSelectedOptions.filter(
+      ([id, selectedValue]) => bestOptions[id] === selectedValue
+    ).length
+
+    return candidateMatches > bestMatches ? candidate : best
+  }, undefined)
 }
