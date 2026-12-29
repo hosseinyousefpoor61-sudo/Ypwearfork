@@ -50,3 +50,34 @@ test("keeps variant-specific gallery when no color option exists", () => {
     ["black-front"]
   )
 })
+
+test("does not show color swatches when inventory policy is missing", () => {
+  const unknownPolicy = {
+    ...product,
+    options: [
+      {
+        id: "color",
+        title: "Color",
+        values: [{ value: "Black" }, { value: "Blue" }, { value: "Red" }],
+      },
+      ...product.options.slice(1),
+    ],
+    variants: [
+      ...product.variants,
+      {
+        id: "red-unknown",
+        inventory_quantity: 5,
+        options: [
+          { option_id: "color", value: "Red" },
+          { option_id: "size", value: "S" },
+        ],
+        images: [image("red-front")],
+      },
+    ],
+  }
+
+  assert.equal(
+    getProductColorMedia(unknownPolicy).some((item) => item.value === "Red"),
+    false
+  )
+})
