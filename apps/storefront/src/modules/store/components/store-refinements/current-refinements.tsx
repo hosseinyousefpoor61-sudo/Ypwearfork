@@ -28,7 +28,7 @@ function refinementLabel(refinement: Refinement, currencyCode: string) {
 
     return separator < 1
       ? label
-      : `${String(value).slice(0, separator)}: ${String(value).slice(
+      : `${({ Color: "رنگ", Colour: "رنگ", Size: "سایز", Material: "جنس", Brand: "برند" } as Record<string, string>)[String(value).slice(0, separator)] ?? String(value).slice(0, separator)}: ${String(value).slice(
           separator + 1
         )}`
   }
@@ -79,7 +79,7 @@ const CurrentRefinements = ({ currencyCode }: { currencyCode: string }) => {
     <div dir="rtl" className="flex flex-col gap-y-3" data-testid="current-refinements">
       <div className="flex items-center justify-between gap-x-2 pr-6">
         <span className="txt-compact-small-plus text-ui-fg-subtle">
-          Applied filters
+          فیلترهای انتخاب‌شده
         </span>
         {canClearAll && (
           <button
@@ -87,7 +87,7 @@ const CurrentRefinements = ({ currencyCode }: { currencyCode: string }) => {
             className="txt-compact-small-plus text-ui-fg-interactive hover:text-ui-fg-interactive-hover"
             data-testid="clear-refinements"
           >
-            Clear all
+            حذف همه
           </button>
         )}
       </div>

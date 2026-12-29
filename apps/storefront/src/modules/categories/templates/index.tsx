@@ -41,7 +41,7 @@ export default function CategoryTemplate({
 
   return (
     <div
-      className="flex flex-col small:flex-row small:items-start py-6 content-container"
+      dir="rtl" lang="fa" className="flex flex-col small:flex-row small:items-start py-6 content-container"
       data-testid="category-container"
     >
       <RefinementList
