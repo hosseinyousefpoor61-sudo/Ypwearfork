@@ -31,11 +31,11 @@ const product = {
 }
 
 test("offers every color backed by a purchasable real variant", () => {
-  assert.deepEqual(getAvailableOptionValues(product, { size: "S" }).color, ["Black"])
+  assert.deepEqual(getAvailableOptionValues(product, { size: "S" }).color, ["Black", "Blue"])
 })
 
 test("offers every size backed by a purchasable real variant", () => {
-  assert.deepEqual(getAvailableOptionValues(product, { color: "Black" }).size, ["S"])
+  assert.deepEqual(getAvailableOptionValues(product, { color: "Black" }).size, ["S", "M"])
 })
 
 test("excludes option values that only have unavailable variants", () => {
@@ -43,7 +43,7 @@ test("excludes option values that only have unavailable variants", () => {
 })
 
 test("includes variants that allow backorders", () => {
-  assert.deepEqual(getAvailableOptionValues(product, { size: "M" }).color, ["Blue"])
+  assert.deepEqual(getAvailableOptionValues(product, { size: "M" }).color, ["Black", "Blue"])
 })
 
 test("allows variants without inventory management", () => {
@@ -112,22 +112,28 @@ test("fails closed when inventory policy fields are missing", () => {
   })
 })
 
-test("does not enable a color whose selected size has no purchasable combination", () => {
+test("keeps a color selectable when changing it can resolve to another valid size", () => {
   const available = getAvailableOptionValues(product, { size: "S" })
-  assert.deepEqual(available.color, ["Black"])
-  assert.equal(available.color.includes("Blue"), false)
+  assert.deepEqual(available.color, ["Black", "Blue"])
+
+  const nextVariant = getVariantForOptionSelection(
+    product,
+    { color: "Black", size: "S" },
+    "color",
+    "Blue"
+  )
+  assert.equal(nextVariant?.id, "blue-m")
 })
 
-test("changing size updates the available colors from real purchasable variants", () => {
-  assert.deepEqual(
-    getAvailableOptionValues(product, { size: "M" }).color,
-    ["Blue"]
-  )
-})
+test("keeps a size selectable when changing it can resolve to another valid color", () => {
+  const available = getAvailableOptionValues(product, { color: "Black" })
+  assert.deepEqual(available.size, ["S", "M"])
 
-test("changing color updates the available sizes from real purchasable variants", () => {
-  assert.deepEqual(
-    getAvailableOptionValues(product, { color: "Black" }).size,
-    ["S"]
+  const nextVariant = getVariantForOptionSelection(
+    product,
+    { color: "Black", size: "S" },
+    "size",
+    "M"
   )
+  assert.equal(nextVariant?.id, "blue-m")
 })
