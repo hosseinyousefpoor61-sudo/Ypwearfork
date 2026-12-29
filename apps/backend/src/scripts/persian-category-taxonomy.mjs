@@ -41,7 +41,7 @@ export const PERSIAN_CATEGORY_TAXONOMY = [
         name: "لباس بیرونی",
         handle: "women-outerwear",
         children: [
-          { name: "مانتو و رویه", handle: "women-manteau-outerwear },
+          { name: "مانتو و رویه", handle: "women-manteau-outerwear" },
           { name: "کت و پالتو", handle: "women-coats" },
           { name: "کاپشن و بارانی", handle: "women-jackets-raincoats" },
         ],
