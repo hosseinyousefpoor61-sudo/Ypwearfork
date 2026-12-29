@@ -25,7 +25,7 @@ const ProductCardMedia = ({
   return (
     <div className="flex flex-col gap-y-2">
       <LocalizedClientLink
-        href={`/products/${product.handle}`}
+        href={`/products/${product.handle}${selectedMedia?.variantId ? `?v_id=${encodeURIComponent(selectedMedia.variantId)}` : ""}`}
         className="block"
         aria-label={`مشاهده محصول ${product.title}`}
       >
