@@ -52,6 +52,9 @@ jobs:
         if: ${{ hashFiles('apps/storefront/src/lib/util/product-color-media.test.mjs') != '' }}
         run: node --test apps/storefront/src/lib/util/product-color-media.test.mjs
 
+      - name: Test category filter data
+        run: node --test apps/storefront/src/lib/util/category-filter-data.test.mjs apps/storefront/src/modules/categories/components/category-filter-state.test.mjs
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 

@@ -1,8 +1,10 @@
 "use client"
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useMemo } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
+import CategoryUrlFilters from "@modules/categories/components/category-url-filters"
+import type { CategoryFacetGroup } from "@lib/util/category-filter-data.mjs"
 import {
   OPTION_VALUE_QUERY_KEY,
   parseOptionValueIds,
@@ -14,12 +16,16 @@ type RefinementListProps = {
   sortBy: SortOptions
   search?: boolean
   hideOptionsPicker?: boolean
+  categoryFacetGroups?: CategoryFacetGroup[]
+  categoryFacetsUnavailable?: boolean
   "data-testid"?: string
 }
 
 const RefinementList = ({
   sortBy,
   hideOptionsPicker = false,
+  categoryFacetGroups,
+  categoryFacetsUnavailable = false,
   "data-testid": dataTestId,
 }: RefinementListProps) => {
   const router = useRouter()
@@ -30,46 +36,38 @@ const RefinementList = ({
     (updater: (params: URLSearchParams) => void) => {
       const params = new URLSearchParams(searchParams.toString())
       updater(params)
-
       params.delete("page")
-
-      const queryString = params.toString()
-      const currentQuery = searchParams.toString()
-      const nextPath = queryString ? `${pathname}?${queryString}` : pathname
-      const currentPath = currentQuery
-        ? `${pathname}?${currentQuery}`
-        : pathname
-
-      if (nextPath !== currentPath) {
-        router.push(nextPath)
-      }
+      const query = params.toString()
+      router.push(query ? `${pathname}?${query}` : pathname)
     },
     [pathname, router, searchParams]
   )
 
-  const setQueryParams = (name: string, value: string) =>
+  const setQueryParam = (name: string, value: string) =>
     updateQueryParams((params) => params.set(name, value))
-
   const selectedOptionValueIds = useMemo(
     () => parseOptionValueIds(searchParams),
     [searchParams]
   )
-
   const setOptionValueIds = (valueIds: string[]) =>
     updateQueryParams((params) => {
       params.delete(OPTION_VALUE_QUERY_KEY)
-      valueIds.forEach((valueId) =>
-        params.append(OPTION_VALUE_QUERY_KEY, valueId)
-      )
+      valueIds.forEach((id) => params.append(OPTION_VALUE_QUERY_KEY, id))
     })
 
   return (
-    <div className="flex flex-col gap-12 py-4 mb-8 small:px-0 pl-6 small:min-w-[250px] small:ml-[1.675rem]">
+    <div className="mb-8 flex flex-col gap-6 py-4 pl-6 small:ml-[1.675rem] small:min-w-[250px] small:px-0">
       <SortProducts
         sortBy={sortBy}
-        setQueryParams={setQueryParams}
+        setQueryParams={setQueryParam}
         data-testid={dataTestId}
       />
+      {categoryFacetGroups && (
+        <CategoryUrlFilters
+          groups={categoryFacetGroups}
+          unavailable={categoryFacetsUnavailable}
+        />
+      )}
       {!hideOptionsPicker && (
         <OptionsPicker
           selectedValueIds={selectedOptionValueIds}

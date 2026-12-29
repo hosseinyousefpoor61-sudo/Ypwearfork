@@ -2,6 +2,10 @@
 
 import { sdk } from "@lib/config"
 import { OptionValueIds } from "@lib/util/product-option-filters"
+import {
+  collectCategoryPages,
+  getStoreOffset,
+} from "@lib/util/category-filter-data.mjs"
 import { sortProducts } from "@lib/util/sort-products"
 import { HttpTypes } from "@medusajs/types"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
@@ -12,6 +16,47 @@ type ProductListQueryParams = (HttpTypes.FindParams &
   HttpTypes.StoreProductListParams) & {
   options?: string[]
   option_value_id?: string | string[]
+}
+
+const CATEGORY_PRODUCT_FIELDS =
+  "*variants.options.option,*variants.calculated_price,*variants.images"
+
+export type CategoryProductCatalog =
+  | { status: "complete"; products: HttpTypes.StoreProduct[]; count: number }
+  | { status: "incomplete" | "error"; reason: string; products: [] }
+
+export const listCategoryProductCatalog = async ({
+  categoryId,
+  countryCode,
+  pageSize = 100,
+  maxPages = 100,
+}: {
+  categoryId: string
+  countryCode: string
+  pageSize?: number
+  maxPages?: number
+}): Promise<CategoryProductCatalog> => {
+  if (!categoryId || !countryCode) {
+    return { status: "error", reason: "missing-category-or-country", products: [] }
+  }
+  if (!(await getRegion(countryCode))) {
+    return { status: "error", reason: "region-not-found", products: [] }
+  }
+  return collectCategoryPages(
+    async (offset, limit) => {
+      const { response } = await listProducts({
+        pageParam: Math.floor(offset / limit) + 1,
+        countryCode,
+        queryParams: {
+          category_id: [categoryId],
+          limit,
+          fields: CATEGORY_PRODUCT_FIELDS,
+        },
+      })
+      return response
+    },
+    { pageSize, maxPages }
+  )
 }
 
 export const listProducts = async ({
@@ -34,9 +79,7 @@ export const listProducts = async ({
   }
 
   const limit = queryParams?.limit || 12
-  const _pageParam = Math.max(pageParam, 1)
-  const offset = _pageParam === 1 ? 0 : (_pageParam - 1) * limit
-
+  const offset = getStoreOffset(pageParam, limit)
   let region: HttpTypes.StoreRegion | undefined | null
 
   if (countryCode) {
