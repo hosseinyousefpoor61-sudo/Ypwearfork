@@ -129,8 +129,17 @@ export default function ProductActions({
 
   // add the selected variant to the cart
   const handleAddToCart = async () => {
-    if (!selectedVariant?.id || !isValidVariant || !inStock || isAdding) {
-      return null
+    if (
+      !selectedVariant?.id ||
+      isAddToCartDisabled({
+        isAvailable: inStock,
+        hasVariant: !!selectedVariant,
+        isValidVariant,
+        isDisabled: !!disabled,
+        isAdding,
+      })
+    ) {
+      return
     }
 
     setIsAdding(true)
