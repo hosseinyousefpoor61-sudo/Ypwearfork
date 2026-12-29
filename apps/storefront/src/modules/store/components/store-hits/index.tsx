@@ -51,10 +51,11 @@ const StoreHits = ({ hitsPerPage, currencyCode }: StoreHitsProps) => {
   if (status === "error") {
     return (
       <Text
+        dir="rtl"
         className="py-16 text-center text-ui-fg-error"
         data-testid="products-error"
       >
-        Couldn&apos;t load products
+        بارگذاری محصولات انجام نشد
         {error?.message ? `: ${error.message}` : "."}
       </Text>
     )
@@ -66,10 +67,11 @@ const StoreHits = ({ hitsPerPage, currencyCode }: StoreHitsProps) => {
         <SkeletonProductGrid numberOfProducts={hitsPerPage} />
       ) : !items.length ? (
         <Text
+          dir="rtl"
           className="py-16 text-center text-ui-fg-subtle"
           data-testid="no-products"
         >
-          No products matched these filters.
+          محصولی با این فیلترها پیدا نشد.
         </Text>
       ) : (
         <ul

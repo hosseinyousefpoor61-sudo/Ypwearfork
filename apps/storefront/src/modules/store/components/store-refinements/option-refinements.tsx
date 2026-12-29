@@ -80,7 +80,7 @@ const OptionRefinements = () => {
             .filter((title) => !openTitles.includes(title))
         )
       }
-      dir="rtl" className="flex flex-col gap-y-3 pr-6"
+      dir="rtl" dir="rtl" className="flex flex-col gap-y-3 pr-6"
     >
       {groups.map((group) => {
         const isOpen = !closedGroups.includes(group.title)
