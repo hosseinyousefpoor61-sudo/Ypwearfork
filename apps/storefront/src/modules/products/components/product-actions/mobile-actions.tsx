@@ -10,6 +10,7 @@ import { getProductPrice } from "@lib/util/get-product-price"
 import OptionSelect from "./option-select"
 import { HttpTypes } from "@medusajs/types"
 import { isSimpleProduct } from "@lib/util/product"
+import { isAddToCartDisabled } from "@lib/util/cart-action-state.mjs"
 
 type MobileActionsProps = {
   product: HttpTypes.StoreProduct
@@ -18,9 +19,11 @@ type MobileActionsProps = {
   availableOptionValues: Record<string, string[]>
   updateOptions: (title: string, value: string) => void
   inStock?: boolean
+  isValidVariant: boolean
   handleAddToCart: () => void
   isAdding?: boolean
   show: boolean
+  disabled: boolean
   optionsDisabled: boolean
 }
 
@@ -31,9 +34,11 @@ const MobileActions: React.FC<MobileActionsProps> = ({
   availableOptionValues,
   updateOptions,
   inStock,
+  isValidVariant,
   handleAddToCart,
   isAdding,
   show,
+  disabled,
   optionsDisabled,
 }) => {
   const { state, open, close } = useToggleState()
@@ -108,6 +113,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                 onClick={open}
                 variant="secondary"
                 className="w-full"
+                disabled={optionsDisabled}
                 data-testid="mobile-actions-button"
               >
                 <div className="flex items-center justify-between w-full">
