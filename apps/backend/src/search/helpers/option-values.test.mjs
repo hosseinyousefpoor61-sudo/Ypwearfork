@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { toOptionValues } from "./option-values.cjs";
+import { toOptionValues, toVariantCombinations } from "./option-values.cjs";
 
 const variant = (id, size, color, extra = {}) => ({
   id,
@@ -55,7 +55,6 @@ test("unknown managed stock is fail-closed", () => {
 });
 
 test("variant combinations preserve real color-size pairs and exclude unavailable variants", () => {
-  const { toVariantCombinations } = require("./option-values.cjs");
   assert.deepEqual(
     toVariantCombinations(
       [
