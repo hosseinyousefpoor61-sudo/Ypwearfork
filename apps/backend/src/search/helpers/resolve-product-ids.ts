@@ -82,7 +82,11 @@ export async function resolveProductIds(
     return [];
   }
 
-  const [entity] = event.name.split(".");
+  const entity = event.name.includes("inventory-level.")
+    ? "inventory-level"
+    : event.name.includes("inventory-item.")
+      ? "inventory-item"
+      : event.name.split(".")[0];
   const deleted = event.name.endsWith(".deleted");
 
   switch (entity) {
@@ -131,6 +135,24 @@ export async function resolveProductIds(
         ["products.id"],
         ids,
         (row) => (row.products ?? []).map((product: any) => product?.id),
+        deleted,
+      );
+    case "inventory-level":
+      return relatedProductIds(
+        query,
+        "inventory_level",
+        ["inventory_item.variants.product_id"],
+        ids,
+        (row) => (row.inventory_item?.variants ?? []).map((variant: any) => variant?.product_id),
+        deleted,
+      );
+    case "inventory-item":
+      return relatedProductIds(
+        query,
+        "inventory_item",
+        ["variants.product_id"],
+        ids,
+        (row) => (row.variants ?? []).map((variant: any) => variant?.product_id),
         deleted,
       );
     case "sales-channel":

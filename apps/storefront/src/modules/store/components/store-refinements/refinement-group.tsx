@@ -20,7 +20,7 @@ const RefinementGroup = ({ attribute, title }: RefinementGroupProps) => {
   }
 
   return (
-    <div className="flex flex-col gap-y-3">
+    <div dir="rtl" className="flex flex-col gap-y-3">
       <span className="txt-compact-small-plus text-ui-fg-subtle">
         {title}
       </span>

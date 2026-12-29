@@ -9,6 +9,7 @@ type OptionSelectProps = {
   title: string
   name: string
   disabled: boolean
+  availableValues: string[]
   "data-testid"?: string
 }
 
@@ -20,18 +21,20 @@ const OptionSelect: React.FC<OptionSelectProps> = ({
   name,
   "data-testid": dataTestId,
   disabled,
+  availableValues,
 }) => {
   const filteredOptions = (option.values ?? []).map((v) => v.value)
 
   return (
     <fieldset className="flex flex-col gap-y-3" disabled={disabled}>
-      <legend className="text-sm mb-3">Select {title}</legend>
+      <legend className="text-sm mb-3">انتخاب {title}</legend>
       <div
         className="flex flex-wrap justify-between gap-2"
         data-testid={dataTestId}
       >
         {filteredOptions.map((v) => {
           const id = `${name}-${v}`.replace(/[^A-Za-z0-9_-]/g, "-")
+          const isAvailable = availableValues.includes(v)
           return (
             <div key={v} className="flex-1">
               <input
@@ -40,17 +43,21 @@ const OptionSelect: React.FC<OptionSelectProps> = ({
                 name={name}
                 value={v}
                 checked={v === current}
+                disabled={!isAvailable}
                 onChange={() => updateOption(option.id, v)}
                 className="peer sr-only"
               />
               <label
                 htmlFor={id}
+                aria-disabled={!isAvailable}
+                title={!isAvailable ? `با انتخاب فعلی، گزینهٔ ${v} در دسترس نیست` : undefined}
                 className={clx(
                   "flex items-center justify-center cursor-pointer border-ui-border-base bg-ui-bg-subtle border text-small-regular h-10 rounded-rounded p-2 peer-focus-visible:ring-2 peer-focus-visible:ring-offset-1 peer-disabled:cursor-not-allowed",
                   {
                     "border-ui-border-interactive": v === current,
                     "hover:shadow-elevation-card-rest transition-shadow ease-in-out duration-150":
-                      v !== current,
+                      v !== current && isAvailable,
+                    "opacity-40 cursor-not-allowed": !isAvailable,
                   }
                 )}
                 data-testid="option-button"

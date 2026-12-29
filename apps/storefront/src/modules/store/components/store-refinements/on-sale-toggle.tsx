@@ -20,7 +20,7 @@ const OnSaleToggle = ({ currencyCode }: { currencyCode: string }) => {
   }
 
   return (
-    <label className="flex cursor-pointer items-center gap-x-2">
+    <label dir="rtl" className="flex cursor-pointer items-center gap-x-2">
       <input
         type="checkbox"
         checked={value.isRefined}

@@ -2,6 +2,7 @@
 
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
+import { canFulfillVariantQuantity } from "@lib/util/stock-validation.mjs"
 import { HttpTypes } from "@medusajs/types"
 import { revalidateTag } from "next/cache"
 import { redirect } from "next/navigation"
@@ -115,16 +116,50 @@ export async function updateCart(data: HttpTypes.StoreUpdateCart) {
 }
 
 export async function addToCart({
+  productId,
   variantId,
   quantity,
   countryCode,
 }: {
+  productId: string
   variantId: string
   quantity: number
   countryCode: string
 }) {
-  if (!variantId) {
-    throw new Error("Missing variant ID when adding to cart")
+  if (!productId || !variantId) {
+    throw new Error("Missing product or variant ID when adding to cart")
+  }
+
+  if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+    throw new Error("Quantity must be a positive whole number")
+  }
+
+  const headers = {
+    ...(await getAuthHeaders()),
+  }
+
+  let product: HttpTypes.StoreProduct
+  try {
+    const response = await sdk.client.fetch<HttpTypes.StoreProductResponse>(
+      `/store/products/${encodeURIComponent(productId)}`,
+      {
+        method: "GET",
+        query: {
+          fields:
+            "*variants,+variants.inventory_quantity,+variants.manage_inventory,+variants.allow_backorder",
+        },
+        headers,
+        cache: "no-store",
+      }
+    )
+    product = response.product
+  } catch {
+    throw new Error("Unable to verify current stock. Please try again.")
+  }
+
+  const variant = product.variants?.find((item) => item.id === variantId)
+  if (!variant) {
+    throw new Error("The selected variant does not belong to this product")
   }
 
   const cart = await getOrSetCart(countryCode)
@@ -133,8 +168,28 @@ export async function addToCart({
     throw new Error("Error retrieving or creating cart")
   }
 
-  const headers = {
-    ...(await getAuthHeaders()),
+  let existingQuantity = 0
+  try {
+    const currentCart = await sdk.client.fetch<HttpTypes.StoreCartResponse>(
+      `/store/carts/${encodeURIComponent(cart.id)}`,
+      {
+        method: "GET",
+        query: {
+          fields: "id,*items,*items.variant",
+        },
+        headers,
+        cache: "no-store",
+      }
+    )
+    existingQuantity = (currentCart.cart.items ?? [])
+      .filter((item) => item.variant?.id === variantId)
+      .reduce((total, item) => total + item.quantity, 0)
+  } catch {
+    throw new Error("Unable to verify your current cart. Please try again.")
+  }
+
+  if (!canFulfillVariantQuantity(variant, existingQuantity + quantity)) {
+    throw new Error("This variant is no longer available in the requested total quantity")
   }
 
   await sdk.store.cart
@@ -278,7 +333,7 @@ export async function applyPromotions(codes: string[]) {
     .catch(medusaError)
 }
 
-export async function applyGiftCard(code: string) {
+export async function applyGiftCard(_code: string) {
   //   const cartId = getCartId()
   //   if (!cartId) return "No cartId cookie found"
   //   try {
@@ -290,7 +345,7 @@ export async function applyGiftCard(code: string) {
   //   }
 }
 
-export async function removeDiscount(code: string) {
+export async function removeDiscount(_code: string) {
   // const cartId = getCartId()
   // if (!cartId) return "No cartId cookie found"
   // try {
@@ -302,8 +357,8 @@ export async function removeDiscount(code: string) {
 }
 
 export async function removeGiftCard(
-  codeToRemove: string,
-  giftCards: any[]
+  _codeToRemove: string,
+  _giftCards: unknown[]
   // giftCards: GiftCard[]
 ) {
   //   const cartId = getCartId()
@@ -328,9 +383,15 @@ export async function submitPromotionForm(
   const code = formData.get("code") as string
   try {
     await applyPromotions([code])
-  } catch (e: any) {
-    return e.message
+  } catch (error: unknown) {
+    return error instanceof Error ? error.message : "An unexpected error occurred"
   }
+}
+
+// Read text-only form fields; FormData.get may also return a File.
+const getFormString = (formData: FormData, key: string): string | null => {
+  const value = formData.get(key)
+  return typeof value === "string" ? value : null
 }
 
 // TODO: Pass a POJO instead of a form entity here
@@ -346,43 +407,43 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
 
     const data = {
       shipping_address: {
-        first_name: formData.get("shipping_address.first_name"),
-        last_name: formData.get("shipping_address.last_name"),
-        address_1: formData.get("shipping_address.address_1"),
+        first_name: getFormString(formData, "shipping_address.first_name"),
+        last_name: getFormString(formData, "shipping_address.last_name"),
+        address_1: getFormString(formData, "shipping_address.address_1"),
         address_2: "",
-        company: formData.get("shipping_address.company"),
-        postal_code: formData.get("shipping_address.postal_code"),
-        city: formData.get("shipping_address.city"),
-        country_code: formData.get("shipping_address.country_code"),
-        province: formData.get("shipping_address.province"),
-        phone: formData.get("shipping_address.phone"),
+        company: getFormString(formData, "shipping_address.company"),
+        postal_code: getFormString(formData, "shipping_address.postal_code"),
+        city: getFormString(formData, "shipping_address.city"),
+        country_code: getFormString(formData, "shipping_address.country_code"),
+        province: getFormString(formData, "shipping_address.province"),
+        phone: getFormString(formData, "shipping_address.phone"),
       },
-      email: formData.get("email"),
-    } as any
+      email: getFormString(formData, "email"),
+    } as unknown as HttpTypes.StoreUpdateCart
 
     const sameAsBilling = formData.get("same_as_billing")
     if (sameAsBilling === "on") data.billing_address = data.shipping_address
 
     if (sameAsBilling !== "on")
       data.billing_address = {
-        first_name: formData.get("billing_address.first_name"),
-        last_name: formData.get("billing_address.last_name"),
-        address_1: formData.get("billing_address.address_1"),
+        first_name: getFormString(formData, "billing_address.first_name"),
+        last_name: getFormString(formData, "billing_address.last_name"),
+        address_1: getFormString(formData, "billing_address.address_1"),
         address_2: "",
-        company: formData.get("billing_address.company"),
-        postal_code: formData.get("billing_address.postal_code"),
-        city: formData.get("billing_address.city"),
-        country_code: formData.get("billing_address.country_code"),
-        province: formData.get("billing_address.province"),
-        phone: formData.get("billing_address.phone"),
+        company: getFormString(formData, "billing_address.company"),
+        postal_code: getFormString(formData, "billing_address.postal_code"),
+        city: getFormString(formData, "billing_address.city"),
+        country_code: getFormString(formData, "billing_address.country_code"),
+        province: getFormString(formData, "billing_address.province"),
+        phone: getFormString(formData, "billing_address.phone"),
       }
     await updateCart(data)
-  } catch (e: any) {
-    return e.message
+  } catch (error: unknown) {
+    return error instanceof Error ? error.message : "An unexpected error occurred"
   }
 
   redirect(
-    `/${formData.get("shipping_address.country_code")}/checkout?step=delivery`
+    `/${getFormString(formData, "shipping_address.country_code")}/checkout?step=delivery`
   )
 }
 
@@ -400,6 +461,44 @@ export async function placeOrder(cartId?: string) {
 
   const headers = {
     ...(await getAuthHeaders()),
+  }
+
+  const currentCart = await sdk.client.fetch<HttpTypes.StoreCartResponse>(
+    `/store/carts/${encodeURIComponent(id)}`,
+    {
+      method: "GET",
+      query: {
+        fields:
+          "id,*items,*items.variant,+items.variant.inventory_quantity,+items.variant.manage_inventory,+items.variant.allow_backorder",
+      },
+      headers,
+      cache: "no-store",
+    }
+  )
+
+  const requestedByVariant = new Map<
+    string,
+    { variant: HttpTypes.StoreProductVariant; quantity: number }
+  >()
+
+  for (const item of currentCart.cart.items ?? []) {
+    if (!item.variant?.id) {
+      throw new Error("Unable to verify a cart item before checkout")
+    }
+
+    const current = requestedByVariant.get(item.variant.id)
+    requestedByVariant.set(item.variant.id, {
+      variant: item.variant,
+      quantity: (current?.quantity ?? 0) + item.quantity,
+    })
+  }
+
+  for (const { variant, quantity } of requestedByVariant.values()) {
+    if (!canFulfillVariantQuantity(variant, quantity)) {
+      throw new Error(
+        "A product in your cart no longer has the requested quantity available"
+      )
+    }
   }
 
   const cartRes = await sdk.store.cart

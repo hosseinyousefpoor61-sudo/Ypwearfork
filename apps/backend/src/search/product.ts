@@ -1,12 +1,15 @@
 import type { SearchTypes } from "@medusajs/framework/types";
 import {
   defineSearchIndex,
+  getVariantAvailability,
   graphConsume,
   graphSeed,
   search,
 } from "@medusajs/framework/utils";
 
-import { ProductOptionRow, toOptionValues } from "./helpers/option-values";
+import { toOptionValues, toVariantCombinations } from "./helpers/option-values.cjs";
+import type { ProductVariantFacetRow } from "./helpers/option-values.cjs";
+import { toBrandFacet } from "./helpers/brand.cjs";
 import { loadPricing, priceFields, toProductPricing } from "./helpers/pricing";
 import { resolveProductIds } from "./helpers/resolve-product-ids";
 
@@ -18,11 +21,18 @@ const PRODUCT_GRAPH_FIELDS = [
   "thumbnail",
   "status",
   "created_at",
+  "metadata",
   "sales_channels.id",
+  "categories.id",
   "categories.name",
   "tags.value",
   "options.title",
   "options.values.value",
+  "variants.id",
+  "variants.manage_inventory",
+  "variants.allow_backorder",
+  "variants.options.value",
+  "variants.options.option.title",
 ];
 
 type ProductRow = {
@@ -34,10 +44,11 @@ type ProductRow = {
   status?: string | null;
   created_at?: string | Date | null;
   deleted_at?: string | Date | null;
+  metadata?: Record<string, unknown> | null;
   sales_channels?: ({ id?: string | null } | null)[] | null;
-  categories?: ({ name?: string | null } | null)[] | null;
+  categories?: ({ id?: string | null; name?: string | null } | null)[] | null;
   tags?: ({ value?: string | null } | null)[] | null;
-  options?: ProductOptionRow[] | null;
+  variants?: ProductVariantFacetRow[] | null;
 };
 
 const productFields = search.define({
@@ -52,6 +63,8 @@ const productFields = search.define({
   thumbnail: search.keyword().retrievable(),
   created_at: search.date().sortable().retrievable(),
   category: search.keyword().array().filterable().facetable().retrievable(),
+  category_ids: search.keyword().array().filterable().retrievable(false),
+  brand: search.keyword().array().filterable().facetable().retrievable(),
   labels: search.keyword().array().filterable().facetable().retrievable(),
   option_values: search
     .keyword()
@@ -60,6 +73,8 @@ const productFields = search.define({
     .filterable()
     .facetable()
     .retrievable(),
+  // Exact, correlated option tuples used to prevent impossible cross-filters.
+  variant_combinations: search.keyword().array().filterable().retrievable(false),
   ...priceFields,
 });
 
@@ -70,10 +85,15 @@ type ProductDocument = SearchTypes.InferSearchDocumentType<
 function toDocument(
   product: ProductRow,
   pricing: Parameters<typeof toProductPricing>[0],
+  availableOptionValues: string[],
+  availableVariantCombinations: string[],
 ): ProductDocument {
   const category = (product.categories ?? [])
     .map((productCategory) => productCategory?.name?.trim())
     .filter((name): name is string => Boolean(name));
+  const categoryIds = (product.categories ?? [])
+    .map((productCategory) => productCategory?.id?.trim())
+    .filter((id): id is string => Boolean(id));
   const labels = (product.tags ?? [])
     .map((tag) => tag?.value?.trim())
     .filter((value): value is string => Boolean(value));
@@ -91,8 +111,11 @@ function toDocument(
     thumbnail: product.thumbnail ?? null,
     created_at: product.created_at ?? null,
     category,
+    category_ids: categoryIds,
+    brand: toBrandFacet(product.metadata),
     labels,
-    option_values: toOptionValues(product.options),
+    option_values: availableOptionValues,
+    variant_combinations: availableVariantCombinations,
     ...toProductPricing(pricing),
   };
 }
@@ -102,18 +125,84 @@ function toDocument(
  * the index: the helpers turn it into a delete on `consume` and on the
  * catch-up pass.
  */
+async function loadAvailableOptionValues(
+  products: ProductRow[],
+  context: SearchTypes.SearchIngestionContext,
+): Promise<Map<string, { optionValues: string[]; variantCombinations: string[] }>> {
+  const variantsByChannel = new Map<string, Set<string>>();
+
+  for (const product of products) {
+    const channelIds = (product.sales_channels ?? [])
+      .map((channel) => channel?.id)
+      .filter((id): id is string => Boolean(id));
+    const managedVariantIds = (product.variants ?? [])
+      .filter(
+        (variant) =>
+          variant?.id &&
+          variant.manage_inventory !== false &&
+          variant.allow_backorder !== true
+      )
+      .map((variant) => variant!.id!);
+
+    for (const channelId of channelIds) {
+      const ids = variantsByChannel.get(channelId) ?? new Set<string>();
+      managedVariantIds.forEach((id) => ids.add(id));
+      variantsByChannel.set(channelId, ids);
+    }
+  }
+
+  const availabilityByVariant: Record<string, number> = {};
+  await Promise.all(
+    Array.from(variantsByChannel.entries()).map(
+      async ([salesChannelId, variantIds]) => {
+        if (!variantIds.size) return;
+        const availability = await getVariantAvailability(
+          context.container.query,
+          {
+            variant_ids: Array.from(variantIds),
+            sales_channel_id: salesChannelId,
+          }
+        );
+        for (const [variantId, result] of Object.entries(availability)) {
+          availabilityByVariant[variantId] = Math.max(
+            availabilityByVariant[variantId] ?? 0,
+            result.availability ?? 0
+          );
+        }
+      }
+    )
+  );
+
+  return new Map(
+    products.map((product) => [
+      product.id,
+      {
+        optionValues: toOptionValues(product.variants, availabilityByVariant),
+        variantCombinations: toVariantCombinations(product.variants, availabilityByVariant),
+      },
+    ])
+  );
+}
+
 const source = {
   fields: PRODUCT_GRAPH_FIELDS,
   transform: async (
     rows: ProductRow[],
     context: SearchTypes.SearchIngestionContext,
   ) => {
-    const pricing = await loadPricing(
-      rows.map((row) => row.id),
-      context,
-    );
+    const [pricing, availableOptions] = await Promise.all([
+      loadPricing(rows.map((row) => row.id), context),
+      loadAvailableOptionValues(rows, context),
+    ]);
 
-    return rows.map((row) => toDocument(row, pricing.get(row.id)));
+    return rows.map((row) =>
+      toDocument(
+        row,
+        pricing.get(row.id),
+        availableOptions.get(row.id)?.optionValues ?? [],
+        availableOptions.get(row.id)?.variantCombinations ?? [],
+      )
+    );
   },
 };
 
@@ -145,21 +234,5 @@ const PRODUCT_EVENTS = [
   "product-category.updated",
   "product-category.deleted",
   "sales-channel.deleted",
-];
-
-export default defineSearchIndex({
-  name: "product",
-  entity: "product",
-  primary_key: "id",
-  fields: productFields,
-  settings: {
-    typo_tolerance: { enabled: true },
-  },
-  events: PRODUCT_EVENTS,
-  consume: graphConsume<typeof productFields, ProductRow>({
-    ...source,
-    resolve_ids: resolveProductIds,
-    is_delete: (event) => event.name === "product.deleted",
-  }),
-  seed: graphSeed<typeof productFields, ProductRow>(source),
-});
+  "inventory-level.created",
+  "inventory-level.updated",

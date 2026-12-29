@@ -10,16 +10,20 @@ import { getProductPrice } from "@lib/util/get-product-price"
 import OptionSelect from "./option-select"
 import { HttpTypes } from "@medusajs/types"
 import { isSimpleProduct } from "@lib/util/product"
+import { isAddToCartDisabled } from "@lib/util/cart-action-state.mjs"
 
 type MobileActionsProps = {
   product: HttpTypes.StoreProduct
   variant?: HttpTypes.StoreProductVariant
   options: Record<string, string | undefined>
+  availableOptionValues: Record<string, string[]>
   updateOptions: (title: string, value: string) => void
   inStock?: boolean
+  isValidVariant: boolean
   handleAddToCart: () => void
   isAdding?: boolean
   show: boolean
+  disabled: boolean
   optionsDisabled: boolean
 }
 
@@ -27,11 +31,14 @@ const MobileActions: React.FC<MobileActionsProps> = ({
   product,
   variant,
   options,
+  availableOptionValues,
   updateOptions,
   inStock,
+  isValidVariant,
   handleAddToCart,
   isAdding,
   show,
+  disabled,
   optionsDisabled,
 }) => {
   const { state, open, close } = useToggleState()
@@ -106,6 +113,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                 onClick={open}
                 variant="secondary"
                 className="w-full"
+                disabled={optionsDisabled}
                 data-testid="mobile-actions-button"
               >
                 <div className="flex items-center justify-between w-full">
@@ -120,7 +128,13 @@ const MobileActions: React.FC<MobileActionsProps> = ({
               <Button
                 type="button"
                 onClick={handleAddToCart}
-                disabled={!inStock || !variant}
+                disabled={isAddToCartDisabled({
+                  isAvailable: !!inStock,
+                  hasVariant: !!variant,
+                  isValidVariant,
+                  isDisabled: disabled,
+                  isAdding: !!isAdding,
+                })}
                 className="w-full"
                 isLoading={isAdding}
                 data-testid="mobile-cart-button"
@@ -187,6 +201,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                                 title={option.title ?? ""}
                                 name={`mobile-options[${option.id}]`}
                                 disabled={optionsDisabled}
+                                availableValues={availableOptionValues[option.id] ?? []}
                               />
                             </div>
                           )

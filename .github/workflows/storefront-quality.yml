@@ -1,0 +1,86 @@
+name: Storefront Quality
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/storefront/**"
+      - "apps/backend/src/scripts/**"
+      - "apps/backend/src/search/**"
+      - "apps/backend/tsconfig.search.json"
+      - "apps/backend/PERSIAN-CATEGORY-TAXONOMY.md"
+      - "apps/backend/docs/ERP-CLOTHING-CATALOG-CONTRACT.md"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/storefront-quality.yml"
+  push:
+    branches: [main, "feat/**"]
+    paths:
+      - "apps/storefront/**"
+      - "apps/backend/src/scripts/**"
+      - "apps/backend/src/search/**"
+      - "apps/backend/tsconfig.search.json"
+      - "apps/backend/PERSIAN-CATEGORY-TAXONOMY.md"
+      - "apps/backend/docs/ERP-CLOTHING-CATALOG-CONTRACT.md"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/storefront-quality.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: storefront-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.11.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.4"
+          cache: pnpm
+
+      - name: Test storefront product and stock rules
+        run: node --test apps/storefront/src/lib/util/product-color-media.test.mjs apps/storefront/src/lib/util/variant-availability.test.mjs apps/storefront/src/lib/util/stock-validation.test.mjs apps/storefront/src/lib/util/cart-action-state.test.mjs
+
+      - name: Test Persian category taxonomy integrity
+        run: node --test apps/backend/src/scripts/persian-category-taxonomy.test.mjs
+
+      - name: Test product brand search facets
+        run: node --test apps/backend/src/search/helpers/brand.test.mjs
+
+      - name: Test purchasable variant search facets
+        run: node --test apps/backend/src/search/helpers/option-values.test.mjs
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check storefront
+        run: pnpm --filter @dtc/storefront exec tsc --noEmit
+
+      - name: Type check backend
+        run: pnpm --filter @dtc/backend exec tsc --noEmit --pretty false -p tsconfig.search.json
+
+      - name: Lint storefront
+        run: pnpm --filter @dtc/storefront run lint
+
+      - name: Build storefront
+        run: pnpm --filter @dtc/storefront run build
+        env:
+          NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: pk_test_ci_placeholder
+          NEXT_PUBLIC_MEDUSA_BACKEND_URL: http://localhost:9000
+          NEXT_PUBLIC_DEFAULT_REGION: dk
+          NEXT_PUBLIC_BASE_URL: http://localhost:8000

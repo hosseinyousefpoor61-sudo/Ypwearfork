@@ -8,6 +8,21 @@ import { sdk } from "@lib/config"
 import { HttpTypes } from "@medusajs/types"
 import clsx from "clsx"
 
+const optionTitle = (title: string) => {
+  const normalizedTitle = title.trim().toLowerCase()
+  const translations: Record<string, string> = {
+    color: "رنگ",
+    colour: "رنگ",
+    size: "سایز",
+    material: "جنس",
+    brand: "برند",
+    style: "سبک",
+    pattern: "طرح",
+  }
+
+  return translations[normalizedTitle] ?? title
+}
+
 type OptionsPickerProps = {
   selectedValueIds: string[]
   setOptionValueIds: (valueIds: string[]) => void
@@ -65,7 +80,7 @@ const OptionsPicker = ({
         type="multiple"
         value={openItems}
         onValueChange={(values) => setOpenItems(values as string[])}
-        className="flex flex-col gap-y-3 pr-6"
+        dir="rtl" className="flex flex-col gap-y-3 pr-6"
       >
         {options.map((option) => {
           const values =
@@ -104,10 +119,10 @@ const OptionsPicker = ({
               className="overflow-hidden"
             >
               <Accordion.Header>
-                <Accordion.Trigger className="flex w-full items-center justify-between py-3 text-left">
+                <Accordion.Trigger className="flex w-full items-center justify-between py-3 text-right">
                   <div className="flex items-center gap-2">
                     <span className="txt-compact-small-plus text-ui-fg-base">
-                      {option.title || "Option"}
+                      {optionTitle(option.title)}
                     </span>
                     <span className="txt-compact-small-plus text-ui-fg-muted">
                       ({selectedCount})

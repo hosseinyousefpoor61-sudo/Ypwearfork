@@ -4,6 +4,8 @@ import { addToCart } from "@lib/data/cart"
 import { useIntersection } from "@lib/hooks/use-in-view"
 import { notifyCartUpdated } from "@lib/util/cart-events"
 import { isVariantInStock } from "@lib/util/inventory"
+import { isAddToCartDisabled } from "@lib/util/cart-action-state.mjs"
+import { getAvailableOptionValues, getVariantForOptionSelection } from "@lib/util/variant-availability.mjs"
 import { HttpTypes } from "@medusajs/types"
 import { Button } from "@modules/common/components/ui"
 import Divider from "@modules/common/components/divider"
@@ -48,6 +50,11 @@ export default function ProductActions({
   const [isAdding, setIsAdding] = useState(false)
   const countryCode = useParams().countryCode as string
 
+  const availableOptionValues = useMemo(
+    () => getAvailableOptionValues(product, options),
+    [product, options]
+  )
+
   const selectedVariant = useMemo(() => {
     if (!product.variants || product.variants.length === 0) {
       return
@@ -61,15 +68,21 @@ export default function ProductActions({
 
   // update the options when a variant is selected
   const setOptionValue = (optionId: string, value: string) => {
-    setOptions((prev) => ({
-      ...prev,
-      [optionId]: value,
-    }))
+    const nextVariant = getVariantForOptionSelection(
+      product,
+      options,
+      optionId,
+      value
+    )
+
+    if (nextVariant) {
+      setOptions(optionsAsKeymap(nextVariant.options) ?? {})
+    }
   }
 
   //check if the selected options produce a valid variant
   const isValidVariant = useMemo(() => {
-    return product.variants?.some((v) => {
+    return !!product.variants?.some((v) => {
       const variantOptions = optionsAsKeymap(v.options)
       return isEqual(variantOptions, options)
     })
@@ -116,18 +129,32 @@ export default function ProductActions({
 
   // add the selected variant to the cart
   const handleAddToCart = async () => {
-    if (!selectedVariant?.id) return null
+    if (
+      !selectedVariant?.id ||
+      isAddToCartDisabled({
+        isAvailable: inStock,
+        hasVariant: !!selectedVariant,
+        isValidVariant,
+        isDisabled: !!disabled,
+        isAdding,
+      })
+    ) {
+      return
+    }
 
     setIsAdding(true)
 
-    await addToCart({
-      variantId: selectedVariant.id,
-      quantity: 1,
-      countryCode,
-    })
-    notifyCartUpdated()
-
-    setIsAdding(false)
+    try {
+      await addToCart({
+        productId: product.id,
+        variantId: selectedVariant.id,
+        quantity: 1,
+        countryCode,
+      })
+      notifyCartUpdated()
+    } finally {
+      setIsAdding(false)
+    }
   }
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -170,6 +197,7 @@ export default function ProductActions({
                         name={`options[${option.id}]`}
                         data-testid="product-options"
                         disabled={!!disabled || isAdding}
+                        availableValues={availableOptionValues[option.id] ?? []}
                       />
                     </div>
                   )
@@ -192,13 +220,13 @@ export default function ProductActions({
 
           <Button
             type="submit"
-            disabled={
-              !inStock ||
-              !selectedVariant ||
-              !!disabled ||
-              isAdding ||
-              !isValidVariant
-            }
+            disabled={isAddToCartDisabled({
+              isAvailable: inStock,
+              hasVariant: !!selectedVariant,
+              isValidVariant,
+              isDisabled: !!disabled,
+              isAdding,
+            })}
             variant="primary"
             className="w-full h-10"
             isLoading={isAdding}
@@ -215,11 +243,14 @@ export default function ProductActions({
           product={product}
           variant={selectedVariant}
           options={options}
+          availableOptionValues={availableOptionValues}
           updateOptions={setOptionValue}
           inStock={inStock}
+          isValidVariant={isValidVariant}
           handleAddToCart={handleAddToCart}
           isAdding={isAdding}
           show={!inView}
+          disabled={!!disabled}
           optionsDisabled={!!disabled || isAdding}
         />
       </div>
