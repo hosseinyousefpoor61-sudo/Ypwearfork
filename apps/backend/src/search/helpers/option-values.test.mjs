@@ -53,3 +53,18 @@ test("duplicate option values are indexed once", () => {
 test("unknown managed stock is fail-closed", () => {
   assert.deepEqual(toOptionValues([variant("unknown", "L", "Gray")]), []);
 });
+
+test("variant combinations preserve real color-size pairs and exclude unavailable variants", () => {
+  const { toVariantCombinations } = require("./option-values.cjs");
+  assert.deepEqual(
+    toVariantCombinations(
+      [
+        variant("black-m", "M", "Black"),
+        variant("white-l", "L", "White"),
+        variant("black-l-unavailable", "L", "Black"),
+      ],
+      { "black-m": 2, "white-l": 1, "black-l-unavailable": 0 }
+    ),
+    ['[["Color","Black"],["Size","M"]]', '[["Color","White"],["Size","L"]]']
+  );
+});
