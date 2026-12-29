@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { toOptionValues } from "./option-values.mjs";
+import { toOptionValues } from "./option-values.cjs";
 
 const variant = (id, size, color, extra = {}) => ({
   id,

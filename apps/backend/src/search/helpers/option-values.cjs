@@ -2,7 +2,10 @@
  * Index only options that belong to a real purchasable variant. A product's
  * global option dictionary can contain values with no actual variant or stock.
  */
-export function toOptionValues(variants, availabilityByVariant = {}) {
+exports.toOptionValues = function toOptionValues(
+  variants,
+  availabilityByVariant = {},
+) {
   const flattened = (variants ?? []).flatMap((variant) => {
     if (!variant?.id) return [];
     const isPurchasable =
@@ -19,4 +22,4 @@ export function toOptionValues(variants, availabilityByVariant = {}) {
     });
   });
   return Array.from(new Set(flattened));
-}
+};

@@ -7,7 +7,8 @@ import {
   search,
 } from "@medusajs/framework/utils";
 
-import { ProductVariantFacetRow, toOptionValues } from "./helpers/option-values.mjs";
+import { toOptionValues } from "./helpers/option-values.cjs";
+import type { ProductVariantFacetRow } from "./helpers/option-values.cjs";
 import { toBrandFacet } from "./helpers/brand.cjs";
 import { loadPricing, priceFields, toProductPricing } from "./helpers/pricing";
 import { resolveProductIds } from "./helpers/resolve-product-ids";
