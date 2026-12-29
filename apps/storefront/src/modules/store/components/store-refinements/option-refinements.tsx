@@ -33,7 +33,14 @@ function groupItems(
     }
 
     const rawTitle = item.label.slice(0, separator)
-    const title = ({ Color: "رنگ", Colour: "رنگ", Size: "سایز", Material: "جنس", Brand: "برند" } as Record<string, string>)[rawTitle] ?? rawTitle
+    const optionTitleTranslations: Record<string, string> = {
+      Color: "رنگ",
+      Colour: "رنگ",
+      Size: "سایز",
+      Material: "جنس",
+      Brand: "برند",
+    }
+    const title = optionTitleTranslations[rawTitle] ?? rawTitle
     const label = item.label.slice(separator + 1)
 
     if (!groups.has(title)) {
@@ -80,7 +87,7 @@ const OptionRefinements = () => {
             .filter((title) => !openTitles.includes(title))
         )
       }
-      dir="rtl" dir="rtl" className="flex flex-col gap-y-3 pr-6"
+      dir="rtl" className="flex flex-col gap-y-3 pr-6"
     >
       {groups.map((group) => {
         const isOpen = !closedGroups.includes(group.title)
