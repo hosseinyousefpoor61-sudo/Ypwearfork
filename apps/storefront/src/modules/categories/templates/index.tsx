@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
 
-import InteractiveLink from "@modules/common/components/interactive-link"
 import SkeletonProductGrid from "@modules/skeletons/templates/skeleton-product-grid"
 import RefinementList from "@modules/store/components/refinement-list"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
@@ -80,12 +79,12 @@ export default function CategoryTemplate({
             <ul className="flex w-max min-w-full flex-nowrap gap-2">
               {category.category_children.map((child) => (
                 <li key={child.id} className="shrink-0">
-                  <InteractiveLink
+                  <LocalizedClientLink
                     href={`/categories/${child.handle}`}
                     className="inline-flex min-h-10 items-center rounded-full border border-ui-border-base px-4 py-2 text-small-regular text-ui-fg-base transition-colors hover:border-ui-fg-base hover:bg-ui-bg-subtle"
                   >
                     {child.name}
-                  </InteractiveLink>
+                  </LocalizedClientLink>
                 </li>
               ))}
             </ul>
