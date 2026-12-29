@@ -5,10 +5,15 @@ import { HttpTypes } from "@medusajs/types"
 import { activateCart, MAX_LINE_ITEM_QUANTITY } from "@lib/util/server-cart"
 import { getRequestOrigin } from "@lib/util/site"
 import { isEqual } from "lodash"
+import { canFulfillVariantQuantity } from "@lib/util/stock-validation.mjs"
 import { NextRequest, NextResponse } from "next/server"
 
-const resolveVariantId = async (form: FormData, regionId: string) => {
+const resolveVariant = async (form: FormData, regionId: string) => {
   const productId = form.get("product_id")?.toString()
+  if (!productId) {
+    return undefined
+  }
+
   const selectedOptions: Record<string, string> = {}
   form.forEach((value, key) => {
     const match = key.match(/^options\[(.+)\]$/)
@@ -17,23 +22,25 @@ const resolveVariantId = async (form: FormData, regionId: string) => {
     }
   })
 
-  if (!productId || Object.keys(selectedOptions).length === 0) {
-    return form.get("variant_id")?.toString() || undefined
-  }
-
   const { product } = await sdk.store.product.retrieve(productId, {
     region_id: regionId,
-    fields: "id,*variants,*variants.options",
+    fields:
+      "id,*variants,*variants.options,+variants.inventory_quantity,+variants.manage_inventory,+variants.allow_backorder",
   })
 
-  return product.variants?.find((variant: HttpTypes.StoreProductVariant) =>
-    isEqual(
-      Object.fromEntries(
-        (variant.options ?? []).map((o) => [o.option_id, o.value])
-      ),
-      selectedOptions
+  if (Object.keys(selectedOptions).length > 0) {
+    return product.variants?.find((variant: HttpTypes.StoreProductVariant) =>
+      isEqual(
+        Object.fromEntries(
+          (variant.options ?? []).map((o) => [o.option_id, o.value])
+        ),
+        selectedOptions
+      )
     )
-  )?.id
+  }
+
+  const variantId = form.get("variant_id")?.toString()
+  return product.variants?.find((variant) => variant.id === variantId)
 }
 
 const addLineItem = async (
@@ -68,27 +75,30 @@ export async function POST(
     MAX_LINE_ITEM_QUANTITY
   )
 
-  let variantId: string | undefined
+  let variant: HttpTypes.StoreProductVariant | undefined
   try {
-    variantId = await resolveVariantId(form, region.id)
+    variant = await resolveVariant(form, region.id)
   } catch {
     return new NextResponse("Product not found", { status: 404 })
   }
-  if (!variantId) {
+  if (!variant?.id) {
     return new NextResponse("Select a valid product variant", { status: 400 })
+  }
+  if (!canFulfillVariantQuantity(variant, quantity)) {
+    return new NextResponse("This variant is no longer available in the requested quantity", { status: 409 })
   }
 
   const existingCartId = await getCartId()
   let cartId: string
   try {
-    cartId = await addLineItem(existingCartId, region.id, variantId, quantity)
+    cartId = await addLineItem(existingCartId, region.id, variant.id, quantity)
   } catch (error) {
     if (!existingCartId) {
       return new NextResponse(errorMessage(error), { status: 400 })
     }
     // The stored cart may be completed or belong to another region.
     try {
-      cartId = await addLineItem(undefined, region.id, variantId, quantity)
+      cartId = await addLineItem(undefined, region.id, variant.id, quantity)
     } catch (retryError) {
       return new NextResponse(errorMessage(retryError), { status: 400 })
     }
