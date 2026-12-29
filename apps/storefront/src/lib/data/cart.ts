@@ -2,6 +2,7 @@
 
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
+import { canFulfillVariantQuantity } from "@lib/util/stock-validation.mjs"
 import { HttpTypes } from "@medusajs/types"
 import { revalidateTag } from "next/cache"
 import { redirect } from "next/navigation"
@@ -115,26 +116,60 @@ export async function updateCart(data: HttpTypes.StoreUpdateCart) {
 }
 
 export async function addToCart({
+  productId,
   variantId,
   quantity,
   countryCode,
 }: {
+  productId: string
   variantId: string
   quantity: number
   countryCode: string
 }) {
-  if (!variantId) {
-    throw new Error("Missing variant ID when adding to cart")
+  if (!productId || !variantId) {
+    throw new Error("Missing product or variant ID when adding to cart")
+  }
+
+  if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+    throw new Error("Quantity must be a positive whole number")
+  }
+
+  const headers = {
+    ...(await getAuthHeaders()),
+  }
+
+  let product: HttpTypes.StoreProduct
+  try {
+    const response = await sdk.client.fetch<HttpTypes.StoreProductResponse>(
+      `/store/products/${encodeURIComponent(productId)}`,
+      {
+        method: "GET",
+        query: {
+          fields:
+            "*variants,+variants.inventory_quantity,+variants.manage_inventory,+variants.allow_backorder",
+        },
+        headers,
+        cache: "no-store",
+      }
+    )
+    product = response.product
+  } catch {
+    throw new Error("Unable to verify current stock. Please try again.")
+  }
+
+  const variant = product.variants?.find((item) => item.id === variantId)
+  if (!variant) {
+    throw new Error("The selected variant does not belong to this product")
+  }
+
+  if (!canFulfillVariantQuantity(variant, quantity)) {
+    throw new Error("This variant is no longer available in the requested quantity")
   }
 
   const cart = await getOrSetCart(countryCode)
 
   if (!cart) {
     throw new Error("Error retrieving or creating cart")
-  }
-
-  const headers = {
-    ...(await getAuthHeaders()),
   }
 
   await sdk.store.cart
