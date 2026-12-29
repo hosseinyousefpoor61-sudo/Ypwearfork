@@ -1,6 +1,9 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { getAvailableOptionValues } from "./variant-availability.mjs"
+import {
+  getAvailableOptionValues,
+  getVariantForOptionSelection,
+} from "./variant-availability.mjs"
 
 const variant = (id, color, size, inventory = 1, extra = {}) => ({
   id,
@@ -52,4 +55,41 @@ test("allows variants without inventory management", () => {
     getAvailableOptionValues(unmanaged, {}),
     { color: ["Red"], size: ["M"] }
   )
+})
+
+test("keeps every purchasable color selectable even when it conflicts with the current size", () => {
+  assert.deepEqual(
+    getAvailableOptionValues(product, { color: "Black", size: "S" }).color,
+    ["Black", "Blue"]
+  )
+})
+
+test("switching to a color resolves the remaining options to a real purchasable variant", () => {
+  const selected = getVariantForOptionSelection(
+    product,
+    { color: "Black", size: "S" },
+    "color",
+    "Blue"
+  )
+  assert.equal(selected?.id, "blue-m")
+})
+
+test("switching to a size resolves the remaining options to a real purchasable variant", () => {
+  const selected = getVariantForOptionSelection(
+    product,
+    { color: "Black", size: "S" },
+    "size",
+    "M"
+  )
+  assert.equal(selected?.id, "blue-m")
+})
+
+test("does not resolve a selection to an unavailable variant", () => {
+  const selected = getVariantForOptionSelection(
+    product,
+    { color: "Black", size: "S" },
+    "color",
+    "Red"
+  )
+  assert.equal(selected, undefined)
 })
