@@ -79,6 +79,22 @@ wide spreadsheet.
 - Each inbound message carries event ID, source document ID, schema version
   and timestamp. Reject stale versions and record failures for retry.
 
+## Search-index cutover and channel scope
+
+The search index stores a projection; restarting Medusa does not automatically
+rebuild an already populated index. After deploying the availability-aware
+facet transform, an operator must open Medusa Admin → Settings → Search →
+product → Reindex, request a full rebuild (no partial filters), and wait until
+the index reports Ready. The index then stays current through product,
+variant, inventory-item and inventory-level events.
+
+The current implementation aggregates availability across the sales channels
+linked to a product. The starter currently seeds one default sales channel.
+If the store later exposes multiple channels with different stock visibility,
+the facet projection must become channel-specific before those channels are
+enabled; a union across channels is not an authoritative channel-level
+availability check.
+
 ## Variant matrix example
 
 | رنگ | XS | S | M | L | XL |

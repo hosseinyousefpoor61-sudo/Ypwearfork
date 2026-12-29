@@ -22,6 +22,7 @@ on:
       - "apps/backend/src/search/**"
       - "apps/backend/tsconfig.search.json"
       - "apps/backend/PERSIAN-CATEGORY-TAXONOMY.md"
+      - "apps/backend/docs/ERP-CLOTHING-CATALOG-CONTRACT.md"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
