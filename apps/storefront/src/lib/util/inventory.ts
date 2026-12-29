@@ -1,10 +1,6 @@
 import { HttpTypes } from "@medusajs/types"
+import { canFulfillVariantQuantity } from "./stock-validation.mjs"
 
 export const isVariantInStock = (
   variant: HttpTypes.StoreProductVariant | undefined
-) =>
-  !!variant &&
-  (variant.manage_inventory === false ||
-    variant.allow_backorder === true ||
-    (variant.manage_inventory === true &&
-      (variant.inventory_quantity ?? 0) > 0))
+) => !!variant && canFulfillVariantQuantity(variant, 1)
