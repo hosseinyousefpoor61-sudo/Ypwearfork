@@ -4,11 +4,15 @@
  * Run from apps/backend:
  *   npx medusa exec ./src/scripts/seed-apparel-categories.ts
  *
- * Idempotent: existing category handles are reused and never duplicated.
+ * Idempotent: existing category handles are reused, and parent relationships are reconciled.
  * This provisions taxonomy only; it does not create products or assign products
  * to categories. Product assignment remains a merchandising/catalog operation.
  */
-import { createProductCategoriesWorkflow } from "@medusajs/medusa/core-flows"
+import {
+  createProductCategoriesWorkflow,
+  updateProductCategoriesWorkflow,
+} from "@medusajs/medusa/core-flows"
+import { getParentCategoryUpdate } from "./category-parent-reconciliation.mjs"
 import {
   ContainerRegistrationKeys,
 } from "@medusajs/framework/utils"
@@ -140,7 +144,11 @@ const CATEGORY_TREE: CategoryNode[] = [
   },
 ]
 
-type ExistingCategory = { id: string; handle: string }
+type ExistingCategory = {
+  id: string
+  handle: string
+  parent_category_id?: string | null
+}
 
 export default async function seedApparelCategories({ container }: ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
@@ -149,7 +157,7 @@ export default async function seedApparelCategories({ container }: ExecArgs) {
   const refreshCategories = async () => {
     const { data } = await query.graph({
       entity: "product_category",
-      fields: ["id", "handle"],
+      fields: ["id", "handle", "parent_category_id"],
     })
     return data as ExistingCategory[]
   }
@@ -157,6 +165,7 @@ export default async function seedApparelCategories({ container }: ExecArgs) {
   let existing = await refreshCategories()
   let created = 0
   let reused = 0
+  let reconciled = 0
 
   const ensureCategory = async (
     node: CategoryNode,
@@ -186,6 +195,28 @@ export default async function seedApparelCategories({ container }: ExecArgs) {
       logger.info(`Created category: ${node.name} (${node.handle})`)
     } else {
       reused += 1
+      const parentUpdate = getParentCategoryUpdate(
+        category.parent_category_id,
+        parentCategoryId
+      )
+
+      if (parentUpdate) {
+        await updateProductCategoriesWorkflow(container).run({
+          input: {
+            selector: { id: category.id },
+            update: parentUpdate,
+          },
+        })
+        existing = await refreshCategories()
+        category = existing.find((item) => item.handle === node.handle)
+        if (!category) {
+          throw new Error(
+            `Category "${node.handle}" was not returned after parent reconciliation.`
+          )
+        }
+        reconciled += 1
+        logger.info(`Reconciled parent for category: ${node.name} (${node.handle})`)
+      }
     }
 
     for (const child of node.children ?? []) {
@@ -198,6 +229,6 @@ export default async function seedApparelCategories({ container }: ExecArgs) {
   }
 
   logger.info(
-    `Category provisioning complete. Created: ${created}; reused: ${reused}; total in taxonomy: ${created + reused}.`
+    `Category provisioning complete. Created: ${created}; reused: ${reused}; parent relationships reconciled: ${reconciled}; total in taxonomy: ${created + reused}.`
   )
 }
